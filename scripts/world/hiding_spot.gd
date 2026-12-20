@@ -6,6 +6,9 @@ const SEE_DISTANCE := 1.5
 
 var occupied := false
 
+func _ready() -> void:
+	add_to_group("hiding_spot")
+
 static func can_be_seen(player_hidden: bool, distance: float) -> bool:
 	return not player_hidden or distance <= SEE_DISTANCE
 
