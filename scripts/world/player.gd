@@ -13,6 +13,7 @@ const STAND_HEIGHT := 1.6
 const CROUCH_HEIGHT := 0.9
 const GRAVITY := 9.8
 
+var hidden := false  # set by HidingSpot
 var input_device: StringName = &"keyboard"
 var _pitch := 0.0
 var _crouching := false
