@@ -1,8 +1,11 @@
 class_name TrapSequence
 extends RefCounted
-## Resolves the final trap. Each effective item counts once per distinct
-## material (looked up from Crafting.RECIPES); non-effective items never count.
-## Two distinct effective materials (per design: silver + salt) -> win.
+## Resolves the final trap. Only silver and salt are the Strigoi's true
+## weaknesses in the trap: win needs an effective silver item AND an effective
+## salt item; one of them -> partial. Iron/fire are red herrings (they stay in
+## StrigoiData as clues). Non-effective items never count.
+
+const TRUE_WEAKNESSES: Array[StringName] = [&"silver", &"salt"]
 
 static func resolve(items: Array[Dictionary]) -> StringName:
 	var mats := {}
