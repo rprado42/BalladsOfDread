@@ -2,7 +2,7 @@
 
 Every third-party asset in the project is listed here with author, license, source and the files actually used.
 Only free licenses are used (all CC0 / MIT). Nothing copied from Fears to Fathom.
-Audio is handled separately and is not covered by this pass (no Kenney audio is used).
+Audio is listed in section "Audio" below (generated with lostwave; no Kenney audio is used).
 
 ## Licensing table
 
@@ -70,13 +70,21 @@ Fonts used (`assets/fonts/`): `kenpixel_high.ttf` (body text; includes the accen
 `assets/textures/*.png`: 256 px seamless tiles generated with numpy/Pillow in `tools/prep_assets.py` and posterised.
 Rendered with nearest-neighbour filtering (world-triplanar) in `scripts/world/kit_builder.gd`.
 
+## Audio (generated, CC0)
+
+33 OGG files in `assets/audio/{music,sfx,ambience}`: 5 music tracks, 24 SFX (footsteps by surface, doors, heartbeat, whisper, pickup, craft,
+torch, trap, barrel, minion alert/screech, stinger, impact), 4 ambience sounds. Full per-file command list in `assets/audio/MANIFEST.md`.
+
+Generated with `lostwave` 0.5.0 (https://github.com/pul1otbabuli/lostwave, by pul1otbabuli). The lostwave code is MIT; the generated output
+is released as CC0 (no attribution required, credit appreciated). Synthesised from seeds, so no third-party recordings or samples are included.
+Loop flags are set at runtime in `scripts/core/audio_catalog.gd` (loop tracks: menu_theme, village_ambient, crypt_tension, chase, wind_loop, night_insects, heartbeat).
+
 ## Other content
 
 - The Sage silhouette is a flat 2D polygon drawn in code (`scripts/world/narrator.gd`). No sprite files.
 - All text (Sage lines, clues, hints, the bard song, menus) and its PT-BR translation was written for this project.
 
 ## Still needed before a paid release
-Final bespoke creature/character models (the minions and the strigoi are still primitives), footsteps/ambience/music/creature sounds
-(audio is being handled separately), and a Steam capsule art set. The ending song is currently subtitles only.
+Final bespoke creature/character models (the minions and the strigoi are still primitives), creature voices (current creature sounds are synthetic placeholders), and a Steam capsule art set.
 The free MegaKit has no barrels, wells, carts with goods, gravestones or interior furniture: the PRO version (paid, https://quaternius.itch.io/medieval-village-megakit)
 or a gothic graveyard/dungeon pack would complete the crypt and interiors.
