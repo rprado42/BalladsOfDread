@@ -11,7 +11,8 @@ const SFX: Array[StringName] = [
 	&"footstep_dirt_1", &"footstep_dirt_2", &"footstep_dirt_3", &"footstep_stone_1", &"footstep_stone_2",
 	&"footstep_stone_3", &"footstep_wood_1", &"footstep_wood_2", &"footstep_wood_3",
 	&"ui_move", &"ui_confirm", &"ui_back", &"ui_denied",
-	&"lute_pluck_1", &"lute_pluck_2", &"lute_pluck_3", &"lute_strum"]
+	&"lute_pluck_1", &"lute_pluck_2", &"lute_pluck_3", &"lute_strum",
+	&"rummage", &"puzzle_wrong", &"door_bar", &"door_creak"]
 ## Seamless loops (everything else is one-shot).
 const LOOPS: Array[StringName] = [&"menu_theme", &"village_ambient", &"crypt_tension", &"chase", &"wind_loop", &"night_insects", &"heartbeat"]
 const SURFACES: Array[StringName] = [&"dirt", &"stone", &"wood"]

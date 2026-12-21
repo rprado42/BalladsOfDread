@@ -21,6 +21,11 @@ const WORLD_IDS: Array[StringName] = [
 	&"cask_wine", &"cask_ale", &"cask_oil", &"bell_small", &"bell_great", &"bell_cracked", &"gear_iron", &"gear_wood", &"gear_stone",
 	&"barrel", &"barrel_hide", &"torch_stand", &"note_table", &"note_wool", &"note_horse", &"board_scratch", &"board_tally",
 	&"lectern_book", &"altar", &"sigil_pedestal", &"winch", &"crypt_door", &"crypt_gate", &"lantern",
+	# v0.6: animated parts of the puzzle objects (frame + swinging bell, stand + turning wheel)
+	&"bell_frame_small", &"bell_frame_great", &"bell_frame_cracked", &"bell_swing_small", &"bell_swing_great", &"bell_swing_cracked",
+	&"gear_stand", &"gear_wheel_iron", &"gear_wheel_wood", &"gear_wheel_stone",
+	# v0.6 house furniture (PropFurniture)
+	&"furn_table", &"furn_bed", &"furn_chest", &"furn_shelf", &"furn_cupboard", &"furn_stool", &"furn_crate",
 ]
 ## v0.6-B first-person parts (scripts/world/held_item_view.gd): the right forearm + fist, and the bandage roll.
 const HELD_IDS: Array[StringName] = [&"held_arm", &"held_bandage"]
@@ -41,6 +46,9 @@ static func build(id: StringName) -> PropMesh:
 	if CreatureModels.is_creature_id(id):
 		CreatureModels.build(id, m)
 		return m
+	if PropFurniture.IDS.has(id):
+		PropFurniture.build(id, m)
+		return m
 	match id:
 		&"silver": _silver(m)
 		&"salt": _salt(m)
@@ -55,6 +63,16 @@ static func build(id: StringName) -> PropMesh:
 		&"bell_small": _bell_frame(m, 0.72, &"bronze")
 		&"bell_great": _bell_frame(m, 1.2, &"bronze")
 		&"bell_cracked": _bell_frame(m, 0.95, &"bronze_cracked", 5.0)
+		&"bell_frame_small": _bell_frame(m, 0.72, &"bronze", 0.0, &"frame")
+		&"bell_frame_great": _bell_frame(m, 1.2, &"bronze", 0.0, &"frame")
+		&"bell_frame_cracked": _bell_frame(m, 0.95, &"bronze_cracked", 5.0, &"frame")
+		&"bell_swing_small": _bell_frame(m, 0.72, &"bronze", 0.0, &"bell")
+		&"bell_swing_great": _bell_frame(m, 1.2, &"bronze", 0.0, &"bell")
+		&"bell_swing_cracked": _bell_frame(m, 0.95, &"bronze_cracked", 5.0, &"bell")
+		&"gear_stand": _gear(m, &"iron", &"iron", &"stand")
+		&"gear_wheel_iron": _gear(m, &"iron", &"iron", &"wheel")
+		&"gear_wheel_wood": _gear(m, &"wood", &"wood_dark", &"wheel")
+		&"gear_wheel_stone": _gear(m, &"stone", &"stone_dark", &"wheel")
 		&"gear_iron": _gear(m, &"iron", &"iron")
 		&"gear_wood": _gear(m, &"wood", &"wood_dark")
 		&"gear_stone": _gear(m, &"stone", &"stone_dark")
@@ -312,10 +330,23 @@ static func _scroll(m: PropMesh) -> void:
 
 # ---------------------------------------------------------------- puzzle objects
 
-static func _bell_frame(m: PropMesh, s: float, slot: StringName, tilt := 0.0) -> void:
+## part: "all" (whole object), "frame" (A-frame only) or "bell" (bell + yoke, origin on the crossbeam: it swings around x).
+static func _bell_frame(m: PropMesh, s: float, slot: StringName, tilt := 0.0, part := &"all") -> void:
 	var post_h := 0.62 * s + 0.62
 	var w := 0.62 * s + 0.4
 	var lip_y := 0.2
+	if part != &"bell":
+		_bell_posts(m, s, post_h, w)
+	if part == &"frame":
+		return
+	if part == &"bell":
+		m.at(Vector3(0, -post_h, 0))
+	_bell_body(m, s, slot, tilt, post_h, lip_y)
+	if part == &"bell":
+		m.pop()
+
+static func _bell_posts(m: PropMesh, _s: float, post_h: float, w: float) -> void:
+	var s := _s
 	# A-frame: two posts, crossbeam, feet and braces
 	for sx in [-1, 1]:
 		m.box(&"wood", Vector3(0.1, post_h, 0.1), Vector3(sx * w * 0.5, post_h * 0.5, 0), 0.4)
@@ -325,6 +356,8 @@ static func _bell_frame(m: PropMesh, s: float, slot: StringName, tilt := 0.0) ->
 		m.pop()
 	m.box(&"wood", Vector3(w + 0.22, 0.12, 0.12), Vector3(0, post_h, 0), 0.4)
 	m.box(&"iron", Vector3(w + 0.06, 0.03, 0.14), Vector3(0, post_h + 0.06, 0), 0.3)
+
+static func _bell_body(m: PropMesh, s: float, slot: StringName, tilt: float, post_h: float, lip_y: float) -> void:
 	# the bell
 	m.at(Vector3(0, lip_y, 0), Vector3(0, 0, tilt), Vector3(s, s, s))
 	var prof := PackedVector2Array([
@@ -340,8 +373,19 @@ static func _bell_frame(m: PropMesh, s: float, slot: StringName, tilt := 0.0) ->
 	m.box(&"wood_dark", Vector3(0.26, 0.06, 0.09), Vector3(0, crown + 0.03, 0), 0.3)
 	m.box(&"iron", Vector3(0.03, beam_low - crown - 0.06, 0.03), Vector3(0, crown + 0.06 + (beam_low - crown - 0.06) * 0.5, 0), 0.1)
 
-static func _gear(m: PropMesh, slot: StringName, cap: StringName) -> void:
+## part: "all", "wheel" (disc + hub + spokes, origin on the axle: spins around z) or "stand" (uprights, sill, crank).
+static func _gear(m: PropMesh, slot: StringName, cap: StringName, part := &"all") -> void:
 	var gy := 0.78
+	if part == &"wheel":
+		m.at(Vector3(0, -gy, 0))
+	if part != &"stand":
+		_gear_wheel(m, slot, cap, gy)
+	if part == &"wheel":
+		m.pop()
+		return
+	_gear_stand(m, gy)
+
+static func _gear_wheel(m: PropMesh, slot: StringName, cap: StringName, gy: float) -> void:
 	var teeth := 12
 	var ro := 0.36
 	var ri := 0.285
@@ -361,6 +405,8 @@ static func _gear(m: PropMesh, slot: StringName, cap: StringName) -> void:
 		m.at(Vector3(0, gy, 0.058), Vector3(0, 0, k * 60.0 + 15.0))
 		m.box(cap, Vector3(0.56, 0.05, 0.02), Vector3.ZERO, 0.3)
 		m.pop()
+
+static func _gear_stand(m: PropMesh, gy: float) -> void:
 	# stand: two uprights with bearings, a sill, braces and a crank handle
 	for sz in [-1, 1]:
 		m.box(&"wood", Vector3(0.1, 1.08, 0.1), Vector3(0, 0.54, sz * 0.24), 0.4)
