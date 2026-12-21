@@ -24,3 +24,10 @@ func deduced_weaknesses() -> Array[StringName]:
 		if found.has(w):
 			out.append(w)
 	return out
+
+func clue_ids() -> Array[StringName]:
+	var out: Array[StringName] = []
+	for id in StrigoiData.CLUE_WEAKNESS:
+		if _clues.has(id):
+			out.append(id)
+	return out

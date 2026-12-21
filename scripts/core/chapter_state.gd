@@ -7,6 +7,7 @@ const DEFAULT_CHECKPOINT := &"CP_Start"
 
 var save_path := "user://save.json"
 var registry := ClueRegistry.new()
+var journal := Journal.new()
 var inventory: Dictionary = {}
 var crafted: Array[StringName] = []  # recipe names; effectiveness is recomputed from clues
 var checkpoint: StringName = DEFAULT_CHECKPOINT
@@ -14,8 +15,18 @@ var collected: Array[StringName] = []  # pickup node names already taken
 var completed := false
 var pending_intro := false  # set by New Game; Game consumes it
 
+func _ready() -> void:
+	_wire()
+
+## Every clue found (by pickup or puzzle) is also a journal event.
+func _wire() -> void:
+	if not registry.clue_added.is_connected(journal.record):
+		registry.clue_added.connect(journal.record)
+
 func reset() -> void:
 	registry = ClueRegistry.new()
+	journal = Journal.new()
+	_wire()
 	inventory = {}
 	crafted = []
 	checkpoint = DEFAULT_CHECKPOINT
@@ -33,6 +44,7 @@ func craft_all() -> void:
 		if res.ok:
 			inventory = res.inventory
 			crafted.append(recipe)
+			journal.record(&"crafted")
 
 ## Crafted items with `effective` judged against the clues known right now.
 func crafted_items() -> Array[Dictionary]:
@@ -55,6 +67,7 @@ func save() -> void:
 		"checkpoint": str(checkpoint),
 		"collected": collected.map(func(r): return str(r)),
 		"completed": completed,
+		"journal": journal.to_array(),
 	}
 	var f := FileAccess.open(save_path, FileAccess.WRITE)
 	if f == null:
@@ -102,7 +115,19 @@ func load_game() -> bool:
 		if typeof(n) != TYPE_STRING:
 			return false
 		col.append(StringName(n))
+	var jr := Journal.new()
+	if d.has("journal"):
+		if typeof(d.journal) != TYPE_ARRAY or not jr.load_array(d.journal):
+			return false
+	else:
+		# Older save: the player is past the intro and the trail.
+		jr.record(&"woke")
+		jr.record(&"trail")
+	for c in reg.clue_ids():
+		jr.record(c)
 	registry = reg
+	journal = jr
+	_wire()
 	inventory = inv
 	crafted = cr
 	collected = col

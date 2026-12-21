@@ -77,3 +77,44 @@ func test_reset_clears_everything() -> void:
 	st.reset()
 	assert_false(st.registry.has(&"silver_pistol_mark"))
 	assert_eq(st.checkpoint, &"CP_Start")
+
+func test_journal_round_trip_and_clue_events() -> void:
+	st.registry.add(&"silver_pistol_mark")
+	st.journal.record(&"woke")
+	st.journal.record(&"note_toy")
+	st.save()
+	var o = StateScript.new()
+	o.save_path = PATH
+	add_child_autofree(o)
+	assert_true(o.load_game())
+	assert_true(o.journal.is_done(&"woke"))
+	assert_true(o.journal.is_done(&"note_toy"))
+	assert_true(o.journal.is_done(&"silver_pistol_mark"))
+	assert_eq(o.journal.current_objective(), &"salt_circle_door")
+
+func test_clue_added_records_journal_event() -> void:
+	st.registry.add(&"salt_circle_door")
+	assert_true(st.journal.is_done(&"salt_circle_door"))
+	st.reset()
+	st.registry.add(&"iron_grave_nails")
+	assert_true(st.journal.is_done(&"iron_grave_nails"))
+
+func test_old_save_without_journal_loads_past_intro() -> void:
+	var f := FileAccess.open(PATH, FileAccess.WRITE)
+	f.store_string('{"clues":["silver_pistol_mark"],"inventory":{},"crafted":[],"checkpoint":"CP_Start","collected":[]}')
+	f.close()
+	assert_true(st.load_game())
+	assert_true(st.journal.is_done(&"woke"))
+	assert_true(st.journal.is_done(&"trail"))
+	assert_eq(st.journal.current_objective(), &"salt_circle_door")
+
+func test_bad_journal_in_save_fails_load() -> void:
+	var f := FileAccess.open(PATH, FileAccess.WRITE)
+	f.store_string('{"clues":[],"inventory":{},"crafted":[],"checkpoint":"CP_Start","collected":[],"journal":["bogus"]}')
+	f.close()
+	assert_false(st.load_game())
+
+func test_craft_all_records_crafted_event() -> void:
+	st.inventory = {&"silver": 1, &"wood": 1}
+	st.craft_all()
+	assert_true(st.journal.is_done(&"crafted"))
