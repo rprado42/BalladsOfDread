@@ -418,9 +418,9 @@ func _village() -> void:
 	var nt := Node3D.new()
 	nt.name = "Notes"
 	vroot.add_child(nt)
-	_note(nt, "note_door", Vector3(-8, 0, 11.1), &"note_table", 15.0)
+	_note(nt, "note_door", Vector3(-10.6, 0, 9.9), &"note_table", 15.0)
 	_note(nt, "note_cloth", Vector3(0, 0.06, 2.5), &"note_wool", 20.0)
-	_note(nt, "note_toy", Vector3(9, 0, 8.6), &"note_horse", 140.0)
+	_note(nt, "note_toy", Vector3(10.8, 0, 7.4), &"note_horse", 140.0)
 	_note(nt, "note_scratch", Vector3(-24.45, 0, 0.8), &"board_scratch", 90.0)
 	_note(nt, "note_ledger", Vector3(-6, 0, -14), &"lectern_book", 0.0)
 	_note(nt, "note_tally", Vector3(24.45, 0, 0.8), &"board_tally", 270.0)
