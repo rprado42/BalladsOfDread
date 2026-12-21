@@ -26,6 +26,8 @@ var _heart: AudioStreamPlayer
 var _heart_t := 0.0
 var _rng := RandomNumberGenerator.new()
 var _last_step := 0
+var heart_boost := 0.0  # 0..1, set to 1 when the player is hurt; decays over HEART_BOOST_TIME seconds
+const HEART_BOOST_TIME := 4.0
 
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
@@ -157,9 +159,9 @@ func play_sfx(name: StringName, position: Variant = null, volume_db := 0.0, bus:
 		p.play()
 	return true
 
-func play_footstep(surface: StringName, crouching: bool, position: Variant = null) -> void:
+func play_footstep(surface: StringName, crouching: bool, position: Variant = null, sprinting := false) -> void:
 	_last_step = AudioCatalog.pick_variant(_last_step, _rng)
-	play_sfx(AudioCatalog.footstep_name(surface, _last_step), position, FootstepTimer.volume_db(crouching))
+	play_sfx(AudioCatalog.footstep_name(surface, _last_step), position, FootstepTimer.volume_db(crouching, sprinting))
 
 # ---------- ambience ----------
 ## Starts a looping ambience layer (no-op if already playing).
@@ -207,6 +209,7 @@ func _process(delta: float) -> void:
 		var ev := scheduler.tick(delta)
 		if ev != &"":
 			_play_scheduled(ev)
+	heart_boost = maxf(0.0, heart_boost - delta / HEART_BOOST_TIME)
 	_heart_t -= delta
 	if _heart_t <= 0.0:
 		_heart_t = 0.15
@@ -225,6 +228,10 @@ func nearest_minion_distance() -> float:
 func _update_heartbeat() -> void:
 	var mix := AudioCatalog.heartbeat_mix(nearest_minion_distance(), director.chaser_count() > 0)
 	var target: float = mix.volume_db
+	var pain := maxf(heart_boost, ChapterState.vitals.low_health_factor())
+	if pain > 0.0:  # hurt / nearly dead: the heart pounds regardless of minion distance
+		target = maxf(target, lerpf(-22.0, -3.0, pain))
+		mix.pitch_scale = maxf(mix.pitch_scale, lerpf(1.0, 1.6, pain))
 	_heart.volume_db = lerpf(_heart.volume_db, target, 0.35)
 	_heart.pitch_scale = lerpf(_heart.pitch_scale, mix.pitch_scale, 0.35)
 	if target > -50.0 and not _heart.playing and _heart.stream != null:

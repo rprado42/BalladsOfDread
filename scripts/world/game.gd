@@ -10,11 +10,16 @@ const MENU_SCENE := "res://scenes/main_menu.tscn"
 var level: Node
 var narrator: Narrator
 var _ui: CanvasLayer
-var _pause_root: Control
-var _pause_box: VBoxContainer
-var _pause_title: Label
-var _btns := {}
+var _pause: PauseMenu
 var _opts: OptionsMenu
+var _inv: InventoryScreen
+var _hud: HudBars
+var _flash: HurtFlash
+var _toasts: Toasts
+var _confirm: ZConfirm
+var _inv_open := false
+var _confirm_open := false
+var _return_to_pause := false  # a sub-screen (inventory / journal) was opened from the pause menu
 var _fade: ColorRect
 var _end_root: Control
 var _end_title: Label
@@ -62,7 +67,7 @@ func _refresh_goal() -> void:
 func _update_prompt() -> void:
 	var text := ""
 	var key := "E"
-	if not (_ending or _paused or _journal_open or _reader.visible or _end_root.visible) and is_instance_valid(level):
+	if not (_ending or _paused or _journal_open or _inv_open or _confirm_open or _opts != null or _reader.visible or _end_root.visible) and is_instance_valid(level):
 		var p := level.get_node_or_null("Player") as Player
 		if p != null and p.sensor != null:
 			text = InteractInfo.text_for(p.sensor.target, tr)
@@ -84,7 +89,7 @@ func _journal_text() -> String:
 	return out
 
 func open_journal() -> void:
-	if _paused or _ending or _journal_open or _reader.visible or _end_root.visible:
+	if _paused or _ending or _journal_open or _inv_open or _confirm_open or _opts != null or _reader.visible or _end_root.visible:
 		return
 	_open_reader(tr("journal_title"), _journal_text(), tr("journal_close"))
 	_journal_open = true
@@ -96,8 +101,36 @@ func _open_reader(title: String, body: String, footer: String) -> void:
 
 func _on_reader_closed() -> void:
 	_journal_open = false
+	if _return_to_pause:
+		_return_to_pause = false
+		_show_pause()
+		return
 	get_tree().paused = false
 	Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
+
+## Backpack (I / Tab / Select): pauses the game while open.
+func open_inventory() -> void:
+	if _inv_open or _ending or _journal_open or _confirm_open or _opts != null or _reader.visible or _end_root.visible:
+		return
+	_inv = InventoryScreen.new()
+	_inv.closed.connect(_on_inventory_closed)
+	_ui.add_child(_inv)
+	_inv_open = true
+	get_tree().paused = true
+	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
+
+func _on_inventory_closed() -> void:
+	if _inv != null:
+		_inv.queue_free()
+		_inv = null
+	_inv_open = false
+	if _return_to_pause:
+		_return_to_pause = false
+		_show_pause()
+		return
+	if not _paused:
+		get_tree().paused = false
+		Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
 
 func _on_note_read(n: Note) -> void:
 	if _reader.visible or _paused:
@@ -134,6 +167,7 @@ func _swap_level(scene_path: String, setup: Callable = Callable()) -> Node:
 	var p := level.get_node_or_null("Player") as Player
 	if p != null:
 		GameSettings.apply_to_player(p)
+		p.hurt.connect(_on_player_hurt)
 	Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
 	AudioManager.enter_level(&"crypt" if scene_path == CRYPT_SCENE else &"village")
 	return level
@@ -143,22 +177,48 @@ func enter_village() -> void:
 		v.enter_crypt.connect(enter_crypt)
 		v.player_died.connect(_on_player_died)
 		v.note_read.connect(_on_note_read)
+		v.item_stored.connect(func(id: StringName) -> void: _toasts.push(tr("toast_picked") % tr(ItemDefs.name_key(id))))
+		v.backpack_full.connect(func(_id: StringName) -> void:
+			_toasts.push(tr("toast_full"), Color(1.0, 0.55, 0.45))
+			ZUI.snd_denied())
 		v.clue_found.connect(func(id: StringName) -> void: narrator.hint(StringName("clue_" + str(id)))))
 
 func enter_crypt() -> void:
-	var crafted_before := ChapterState.crafted.size()
-	ChapterState.craft_all()
-	if ChapterState.crafted.size() > crafted_before:
-		AudioManager.play_sfx(&"craft")
 	ChapterState.checkpoint = &"CP_Crypt"
 	_swap_level(CRYPT_SCENE, func(c: Node) -> void:
-		c.items = ChapterState.crafted_items()
+		c.items = ChapterState.crafted_items()  # what the player crafted in the backpack
+		c.items_provider = ChapterState.crafted_items
+		c.autocraft_provider = ChapterState.autocraft_offer
+		c.autocraft_offered.connect(_on_autocraft_offered.bind(c))
 		c.narrator_hint.connect(narrator.hint)
 		c.leave_requested.connect(enter_village)
 		c.trap_won.connect(_on_trap_won))
 	narrator.hint(&"crypt_enter")
 	AudioManager.play_sfx(&"torch_ignite", null, -6.0)
 	AudioManager.play_sfx(&"whisper", null, -10.0)
+
+## Altar fallback: materials in the pack that were never crafted -> offer to craft them now.
+func _on_autocraft_offered(recipes: Array, crypt: Node) -> void:
+	var names: Array[String] = []
+	for r in recipes:
+		names.append(tr(ItemDefs.name_key(r)))
+	_confirm_open = true
+	get_tree().paused = true
+	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
+	_confirm.open(tr("autocraft_title"), tr("autocraft_text") % ", ".join(names), tr("autocraft_yes"), tr("autocraft_no"))
+	_confirm.answered.connect(func(yes: bool) -> void:
+		_confirm_open = false
+		get_tree().paused = false
+		Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
+		if yes:
+			ChapterState.craft_all()
+			AudioManager.play_sfx(&"craft")
+		if is_instance_valid(crypt):
+			crypt.items = ChapterState.crafted_items()
+			crypt.begin_attempt(crypt.items), CONNECT_ONE_SHOT)
+
+func _on_player_hurt(amount: float, _killed: bool) -> void:
+	_flash.hit(amount)
 
 func _on_player_died() -> void:
 	AudioManager.play_sfx(&"impact", null, -4.0)
@@ -182,50 +242,65 @@ func _show_end() -> void:
 
 # ---------- pause ----------
 func _unhandled_input(event: InputEvent) -> void:
+	if event.is_action_pressed(&"inventory"):
+		open_inventory()
+		get_viewport().set_input_as_handled()
+		return
 	if event.is_action_pressed(&"journal"):
 		open_journal()
 		get_viewport().set_input_as_handled()
 		return
-	if event.is_action_pressed(&"pause") and not _end_root.visible:
+	if event.is_action_pressed(&"pause") and not _end_root.visible and not _inv_open and not _confirm_open and _opts == null and not _journal_open:
 		set_paused(not _paused)
 		get_viewport().set_input_as_handled()
 
 func set_paused(on: bool) -> void:
 	_paused = on
 	get_tree().paused = on
-	_pause_root.visible = on
 	if on:
-		_retranslate_pause()
-		Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
-		_btns.resume.grab_focus()
+		_show_pause()
 	else:
+		_pause.visible = false
+		_return_to_pause = false
 		if _opts != null:
 			_opts.queue_free()
 			_opts = null
 		Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
 
-func _retranslate_pause() -> void:
-	_pause_title.text = tr("pause_title")
-	_btns.resume.text = tr("pause_resume")
-	_btns.save.text = tr("pause_save")
-	_btns.options.text = tr("menu_options")
-	_btns.menu.text = tr("pause_menu")
+func _show_pause() -> void:
+	var o := ChapterState.journal.current_objective()
+	_pause.open("" if o == &"" else tr(Journal.objective_key(o)), ChapterState.vitals)
+	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
+
+func _on_pause_inventory() -> void:
+	_pause.visible = false
+	_return_to_pause = true
+	open_inventory()
+
+func _on_pause_journal() -> void:
+	_pause.visible = false
+	_return_to_pause = true
+	_journal_open = true
+	_open_reader(tr("journal_title"), _journal_text(), tr("journal_close"))
 
 func _on_save() -> void:
 	ChapterState.save()
 	narrator.hint(&"pause_saved")
 
 func _on_options() -> void:
+	if _opts != null:
+		return
+	_pause.visible = false
 	_opts = OptionsMenu.new()
-	_opts.process_mode = Node.PROCESS_MODE_ALWAYS
-	_opts.closed.connect(func() -> void:
-		_opts.queue_free()
-		_opts = null
-		_retranslate_pause()
+	_opts.closed.connect(func() -> void:  # Close / Esc / B: back to the game
+		if _opts != null:
+			_opts.queue_free()
+			_opts = null
 		var p := level.get_node_or_null("Player") as Player
 		if p != null:
-			GameSettings.apply_to_player(p))
-	_pause_root.add_child(_opts)
+			GameSettings.apply_to_player(p)
+		set_paused(false))
+	_ui.add_child(_opts)
 
 func _to_menu() -> void:
 	get_tree().paused = false
@@ -258,6 +333,12 @@ func _build_ui() -> void:
 	_goal_panel.add_child(_goal_label)
 	_prompt = InteractPrompt.new()
 	_ui.add_child(_prompt)
+	_flash = HurtFlash.new(ChapterState.vitals)
+	_ui.add_child(_flash)
+	_hud = HudBars.new(ChapterState.vitals)
+	_ui.add_child(_hud)
+	_toasts = Toasts.new()
+	_ui.add_child(_toasts)
 	_reader = ReadPanel.new()
 	_reader.closed.connect(_on_reader_closed)
 	_ui.add_child(_reader)
@@ -267,31 +348,18 @@ func _build_ui() -> void:
 	_fade.set_anchors_preset(Control.PRESET_FULL_RECT)
 	_fade.modulate.a = 0.0
 	_ui.add_child(_fade)
-	_pause_root = Control.new()
-	_pause_root.process_mode = Node.PROCESS_MODE_ALWAYS
-	_pause_root.set_anchors_preset(Control.PRESET_FULL_RECT)
-	_pause_root.visible = false
-	_ui.add_child(_pause_root)
-	var bg := ColorRect.new()
-	bg.color = Color(0, 0, 0, 0.75)
-	bg.set_anchors_preset(Control.PRESET_FULL_RECT)
-	_pause_root.add_child(bg)
-	var center := CenterContainer.new()
-	center.set_anchors_preset(Control.PRESET_FULL_RECT)
-	_pause_root.add_child(center)
-	var pause_panel := PanelContainer.new()
-	center.add_child(pause_panel)
-	_pause_box = VBoxContainer.new()
-	_pause_box.custom_minimum_size = Vector2(320, 0)
-	pause_panel.add_child(_pause_box)
-	_pause_title = Label.new()
-	_pause_title.theme_type_variation = &"SubtitleLabel"
-	_pause_title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_pause_box.add_child(_pause_title)
-	_btns.resume = _mk_btn(_pause_box, func() -> void: set_paused(false))
-	_btns.save = _mk_btn(_pause_box, _on_save)
-	_btns.options = _mk_btn(_pause_box, _on_options)
-	_btns.menu = _mk_btn(_pause_box, _to_menu)
+	_pause = PauseMenu.new()
+	_pause.visible = false
+	_pause.resume_requested.connect(func() -> void: set_paused(false))
+	_pause.inventory_requested.connect(_on_pause_inventory)
+	_pause.journal_requested.connect(_on_pause_journal)
+	_pause.save_requested.connect(_on_save)
+	_pause.options_requested.connect(_on_options)
+	_pause.menu_requested.connect(_to_menu)
+	_ui.add_child(_pause)
+	_confirm = ZConfirm.new()
+	_confirm.visible = false
+	_ui.add_child(_confirm)
 	_end_root = Control.new()
 	_end_root.process_mode = Node.PROCESS_MODE_ALWAYS
 	_end_root.set_anchors_preset(Control.PRESET_FULL_RECT)

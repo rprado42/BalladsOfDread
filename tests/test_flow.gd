@@ -18,6 +18,8 @@ func test_enter_crypt_passes_crafted_items_and_leave_returns() -> void:
 	ChapterState.registry.add(&"silver_pistol_mark")
 	ChapterState.registry.add(&"salt_circle_door")
 	ChapterState.inventory = {&"silver": 1, &"wood": 1, &"salt": 1, &"cloth": 1}
+	assert_true(ChapterState.grid.craft(&"silver_stake").ok)  # crafted in the backpack, not automatically
+	assert_true(ChapterState.grid.craft(&"salt_ring").ok)
 	var g := _game()
 	g.level.enter_crypt.emit()
 	await get_tree().process_frame
@@ -42,7 +44,7 @@ func test_death_respawns_at_checkpoint_keeping_progress() -> void:
 	var g := _game()
 	var v: Node = g.level
 	v.registry.add(&"silver_pistol_mark")
-	v.inventory[&"salt"] = 1
+	ChapterState.grid.add(&"salt", 1)
 	v.get_node("Checkpoints/CP_Crossroads").reached.emit(v.get_node("Checkpoints/CP_Crossroads"))
 	v.get_node("Player").global_position = Vector3(10, 0.1, 10)
 	v.get_node("Minions").get_child(0).caught_player.emit()

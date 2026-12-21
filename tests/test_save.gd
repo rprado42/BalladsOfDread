@@ -57,8 +57,8 @@ func test_wrong_shape_returns_false() -> void:
 
 func test_crafted_items_effectiveness_follows_clues() -> void:
 	st.registry.add(&"silver_pistol_mark")
-	var cr: Array[StringName] = [&"silver_stake", &"salt_ring"]
-	st.crafted = cr
+	st.grid.add(&"silver_stake")
+	st.grid.add(&"salt_ring")
 	var items: Array[Dictionary] = st.crafted_items()
 	assert_true(items[0].effective)
 	assert_false(items[1].effective)
@@ -69,7 +69,7 @@ func test_craft_all_consumes_and_records() -> void:
 	st.inventory = {&"silver": 1, &"wood": 1, &"salt": 1, &"cloth": 1}
 	st.craft_all()
 	assert_eq(st.crafted, [&"silver_stake", &"salt_ring"] as Array[StringName])
-	assert_true(st.inventory.is_empty())
+	assert_eq(st.inventory, {&"silver_stake": 1, &"salt_ring": 1})  # the products now sit in the backpack
 
 func test_reset_clears_everything() -> void:
 	st.registry.add(&"silver_pistol_mark")

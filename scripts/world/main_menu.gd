@@ -4,7 +4,7 @@ extends Control
 const GAME_SCENE := "res://scenes/game.tscn"
 const INTRO_SCENE := "res://scenes/intro.tscn"
 
-const VERSION := "v0.3"
+const VERSION := "v0.4"
 const BACKDROP := preload("res://scenes/menu_backdrop.tscn")
 
 var _title: Label

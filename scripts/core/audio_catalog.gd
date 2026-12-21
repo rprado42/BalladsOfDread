@@ -9,7 +9,8 @@ const SFX: Array[StringName] = [
 	&"craft", &"creak", &"door_close", &"door_open", &"heartbeat", &"hide_barrel", &"hide_barrel_thud", &"impact",
 	&"minion_alert", &"minion_chase_screech", &"pickup", &"stinger", &"torch_ignite", &"trap_trigger", &"whisper",
 	&"footstep_dirt_1", &"footstep_dirt_2", &"footstep_dirt_3", &"footstep_stone_1", &"footstep_stone_2",
-	&"footstep_stone_3", &"footstep_wood_1", &"footstep_wood_2", &"footstep_wood_3"]
+	&"footstep_stone_3", &"footstep_wood_1", &"footstep_wood_2", &"footstep_wood_3",
+	&"ui_move", &"ui_confirm", &"ui_back", &"ui_denied"]
 ## Seamless loops (everything else is one-shot).
 const LOOPS: Array[StringName] = [&"menu_theme", &"village_ambient", &"crypt_tension", &"chase", &"wind_loop", &"night_insects", &"heartbeat"]
 const SURFACES: Array[StringName] = [&"dirt", &"stone", &"wood"]

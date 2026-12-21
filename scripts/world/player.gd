@@ -2,9 +2,11 @@ class_name Player
 extends CharacterBody3D
 
 signal interacted(target: Node)
+signal hurt(amount: float, killed: bool)  # a minion hit landed (HUD flash, sounds)
 
 @export var walk_speed := 3.0
 @export var crouch_speed := 1.5
+@export var sprint_multiplier := 1.7  # walk_speed x this while sprinting (costs stamina, louder footsteps)
 @export var mouse_sensitivity := 0.0025
 @export var stick_sensitivity := 2.5
 @export var interact_distance := 2.2
@@ -12,10 +14,15 @@ signal interacted(target: Node)
 const STAND_HEIGHT := 1.6
 const CROUCH_HEIGHT := 0.9
 const GRAVITY := 9.8
+const KNOCK_DECAY := 18.0  # m/s^2 the hit knockback fades at
 
 var hidden := false  # set by HidingSpot
 var sensor: InteractionSensor  # focus target + glow (see InteractionSensor)
 var input_device: StringName = &"keyboard"
+var vitals: Vitals  # shared with ChapterState (health persists across scenes)
+var sprinting := false  # true while stamina is actually being spent
+var _sprint_latched := false  # Accessibility: toggle-to-sprint
+var _knock := Vector3.ZERO
 var _pitch := 0.0
 var _crouching := false
 var _flicker_t := 0.0
@@ -29,6 +36,9 @@ var _noise := NoiseEmitter.new()
 
 func _ready() -> void:
 	add_to_group("player")
+	if vitals == null:
+		vitals = ChapterState.vitals
+	vitals.exhausted_started.connect(_on_exhausted)
 	add_child(_noise)
 	sensor = InteractionSensor.new()
 	sensor.name = "InteractionSensor"
@@ -36,6 +46,26 @@ func _ready() -> void:
 	ray.target_position = Vector3(0, 0, -interact_distance)
 	head.position.y = STAND_HEIGHT
 	_flicker_t = randf() * 10.0
+
+func _exit_tree() -> void:
+	if vitals != null and vitals.exhausted_started.is_connected(_on_exhausted):
+		vitals.exhausted_started.disconnect(_on_exhausted)
+
+func _on_exhausted() -> void:
+	AudioManager.play_sfx(&"whisper", null, -12.0)  # out-of-breath cue
+
+## Called by a minion whose blow lands. Returns true when the blow kills (health reached 0).
+func take_hit(amount: float, from: Vector3, knockback := 0.0) -> bool:
+	vitals.damage(amount)
+	var away := global_position - from
+	away.y = 0.0
+	if away.length() > 0.01 and knockback > 0.0:
+		_knock = away.normalized() * knockback
+	AudioManager.heart_boost = 1.0
+	AudioManager.play_sfx(&"impact", null, -2.0)
+	AudioManager.play_sfx(&"minion_alert", null, -8.0)
+	hurt.emit(amount, vitals.is_dead())
+	return vitals.is_dead()
 
 func set_input_device(kind: StringName) -> void:
 	if kind != &"keyboard" and kind != &"gamepad":
@@ -57,6 +87,8 @@ func _unhandled_input(event: InputEvent) -> void:
 		set_input_device(&"keyboard")
 	if event.is_action_pressed(&"interact"):
 		_interact()
+	elif event.is_action_pressed(&"sprint") and GameSettings.sprint_toggle:
+		_sprint_latched = not _sprint_latched
 
 func _look(delta: Vector2) -> void:
 	rotate_y(delta.x)
@@ -80,14 +112,20 @@ func _physics_process(delta: float) -> void:
 	head.position.y = lerpf(head.position.y, target_h, minf(1.0, 10.0 * delta))
 	var dir := Input.get_vector(&"move_left", &"move_right", &"move_forward", &"move_back")
 	var wish := (transform.basis * Vector3(dir.x, 0, dir.y)).normalized()
-	var speed := crouch_speed if _crouching else walk_speed
-	velocity.x = wish.x * speed
-	velocity.z = wish.z * speed
+	var moving := dir.length() > 0.1
+	var held := _sprint_latched if GameSettings.sprint_toggle else (InputMap.has_action(&"sprint") and Input.is_action_pressed(&"sprint"))
+	if not moving:
+		_sprint_latched = false
+	sprinting = vitals.tick(delta, held and moving and not _crouching and not hidden and is_on_floor())
+	var speed := crouch_speed if _crouching else (walk_speed * sprint_multiplier if sprinting else walk_speed)
+	velocity.x = wish.x * speed + _knock.x
+	velocity.z = wish.z * speed + _knock.z
+	_knock = _knock.move_toward(Vector3.ZERO, KNOCK_DECAY * delta)
 	velocity.y = 0.0 if is_on_floor() else velocity.y - GRAVITY * delta
 	var before := global_position
 	move_and_slide()
 	var moved := Vector2(global_position.x - before.x, global_position.z - before.z).length()
-	if _steps.advance(moved, _crouching, is_on_floor()) and not hidden:
+	if _steps.advance(moved, _crouching, is_on_floor(), sprinting) and not hidden:
 		_footstep()
 
 func _footstep() -> void:
@@ -98,8 +136,8 @@ func _footstep() -> void:
 			collider = c.get_collider()
 			break
 	var surface := AudioCatalog.surface_of(collider, AudioManager.default_surface)
-	AudioManager.play_footstep(surface, _crouching)
-	_noise.emit_at(global_position, FootstepTimer.loudness(_crouching))
+	AudioManager.play_footstep(surface, _crouching, null, sprinting)
+	_noise.emit_at(global_position, FootstepTimer.loudness(_crouching, sprinting))
 
 func _process(delta: float) -> void:
 	_flicker_t += delta

@@ -17,9 +17,9 @@ opt_mouse,Mouse sensitivity,Sensibilidade do mouse
 opt_stick,Stick sensitivity,Sensibilidade do analógico
 opt_back,Back,Voltar
 opt_controls_title,Controls,Controles
-opt_controls_text,"Keyboard: WASD move, Mouse look, E interact, Ctrl crouch, Esc pause.
-Gamepad: Left stick move, Right stick look, A interact, B crouch, Start pause.","Teclado: WASD move, Mouse olha, E interage, Ctrl agacha, Esc pausa.
-Gamepad: Analógico esquerdo move, direito olha, A interage, B agacha, Start pausa."
+opt_controls_text,"Keyboard: WASD move, Mouse look, Shift sprint, Ctrl crouch, E interact, I backpack, J journal, Esc pause.
+Gamepad: Left stick move, Right stick look, L-stick click sprint, A interact, B crouch, Select backpack, Y journal, Start pause.","Teclado: WASD move, Mouse olha, Shift corre, Ctrl agacha, E interage, I mochila, J diário, Esc pausa.
+Gamepad: Analógico esquerdo move, direito olha, clique no analógico corre, A interage, B agacha, Select mochila, Y diário, Start pausa."
 sage_name,The Sage,O Sábio
 intro_1,"Come closer to the fire, child. Not too close; the dark is listening.","Chegue mais perto do fogo, criança. Não demais; a escuridão está ouvindo."
 intro_2,"I will tell you of a farmer, a village that stopped answering its doors, and a thing that fed on the silence.","Vou lhe contar sobre um camponês, uma vila que parou de abrir as portas e uma coisa que se alimentava do silêncio."
@@ -61,7 +61,7 @@ obj_woke,Wake up.,Acorde.
 obj_trail,Follow the blood trail from your door.,Siga o rastro de sangue a partir da sua porta.
 obj_silver_pistol_mark,Find what hurt the creature in the yard.,Descubra o que feriu a criatura no quintal.
 obj_salt_circle_door,Open the cellar and learn who sealed it.,Abra a adega e descubra quem a selou.
-obj_crafted,"Gather silver, salt, wood and cloth. Take them to the crypt gate.","Reúna prata, sal, madeira e pano. Leve-os ao portão da cripta."
+obj_crafted,"Gather silver, salt, wood and cloth. Craft a silver stake and a salt ring in your backpack (I), then go to the crypt gate.","Reúna prata, sal, madeira e pano. Crie uma estaca de prata e um anel de sal na mochila (I) e vá ao portão da cripta."
 obj_crypt,Enter the crypt beneath the chapel.,Entre na cripta sob a capela.
 hint_woke,You have only just opened your eyes. Look about you.,Você mal abriu os olhos. Olhe ao redor.
 hint_trail,Your doorstep is stained dark. See where the stain leads.,Sua soleira está manchada de escuro. Veja aonde a mancha leva.
@@ -131,3 +131,69 @@ prompt_step_bell_cracked,Ring the cracked bell,Tocar o sino rachado
 prompt_step_gear_iron,Engage the iron gear,Engatar a engrenagem de ferro
 prompt_step_gear_wood,Engage the wooden gear,Engatar a engrenagem de madeira
 prompt_step_gear_stone,Engage the stone gear,Engatar a engrenagem de pedra
+opt_tab_audio,Audio,Áudio
+opt_tab_video,Video & Text,Vídeo e Texto
+opt_tab_controls,Controls,Controles
+opt_tab_language,Language,Idioma
+opt_tab_access,Accessibility,Acessibilidade
+opt_close,Close,Fechar
+opt_hint,Up / Down: select    Left / Right: adjust    Q / E: change tab    Esc or B: close,Cima / Baixo: selecionar    Esquerda / Direita: ajustar    Q / E: trocar aba    Esc ou B: fechar
+opt_fullscreen,Fullscreen,Tela cheia
+opt_on,On,Ligado
+opt_off,Off,Desligado
+opt_reduce_flash,Reduce screen flash,Reduzir clarões na tela
+opt_sprint_toggle,"Toggle sprint (press, do not hold)","Alternar corrida (apertar, sem segurar)"
+ctl_move,Move,Mover
+ctl_look,Look,Olhar
+ctl_sprint,Sprint,Correr
+ctl_crouch,Crouch,Agachar
+ctl_interact,Interact,Interagir
+ctl_inventory,Backpack,Mochila
+ctl_journal,Journal,Diário
+ctl_pause,Pause,Pausar
+pause_inventory,Inventory,Inventário
+pause_journal,Journal,Diário
+pause_hint,Up / Down: select    Enter or A: confirm    Esc or B: resume,Cima / Baixo: selecionar    Enter ou A: confirmar    Esc ou B: continuar
+pause_condition,Condition,Condição
+inv_title,Backpack,Mochila
+inv_tab_backpack,Backpack,Mochila
+inv_tab_clues,Clues,Pistas
+inv_hint,"Arrows: move    Enter / A: grab, drop    R / X: rotate    U / Y: use, combine    Q / E: tabs    I, Tab, Esc: close","Setas: mover    Enter / A: pegar, soltar    R / X: girar    U / Y: usar, combinar    Q / E: abas    I, Tab, Esc: fechar"
+inv_use,Use,Usar
+inv_combine,Combine,Combinar
+inv_rotate,Rotate,Girar
+inv_craft,Craft,Criar
+inv_empty_slot,Empty,Vazio
+inv_empty_desc,Move the cursor over an item to read about it. Drop one material onto another to craft with them.,Passe o cursor sobre um item para ler sobre ele. Solte um material sobre outro para criar algo com eles.
+inv_kind_material,Material,Material
+inv_kind_weapon,Crafted tool,Item criado
+inv_kind_consumable,Remedy,Remédio
+inv_msg_crafted,Crafted: %s,Criado: %s
+inv_msg_used,You bind the wound. Health restored.,Você enfaixa o ferimento. Vida restaurada.
+inv_msg_combine,Choose another item to combine it with.,Escolha outro item para combinar.
+inv_msg_blocked,Nothing happens.,Nada acontece.
+inv_msg_full,No room in the backpack for the result.,Não há espaço na mochila para o resultado.
+inv_msg_healthy,You are not hurt.,Você não está ferido.
+inv_msg_unusable,It cannot be used. Try combining it with something.,Não pode ser usado. Tente combinar com algo.
+item_silver_stake,Silver Stake,Estaca de Prata
+item_salt_ring,Salt Ring,Anel de Sal
+item_fire_flask,Fire Flask,Frasco de Fogo
+item_iron_nails,Iron Nails,Pregos de Ferro
+item_bandage,Bandage,Bandagem
+itemdesc_silver,"Old silver, cold to the touch. The night-drinker has felt it before.","Prata velha, fria ao toque. O bebedor da noite já a sentiu antes."
+itemdesc_salt,Coarse salt in a burlap sack. Old folk laid it across thresholds.,Sal grosso em um saco de juta. Os antigos o espalhavam nas soleiras.
+itemdesc_iron,"A horseshoe and a few nails. Cold iron, good for pinning the dead.","Uma ferradura e alguns pregos. Ferro frio, bom para prender os mortos."
+itemdesc_oil,A flask of lamp oil. It burns hot and bright.,Um frasco de óleo de lamparina. Queima forte e claro.
+itemdesc_wood,"Dry firewood, sturdy enough to carve a point.","Lenha seca, firme o bastante para talhar uma ponta."
+itemdesc_cloth,"A roll of linen. Good for wrapping, binding, or a wick.","Um rolo de linho. Serve para embrulhar, enfaixar ou fazer pavio."
+itemdesc_silver_stake,A wooden stake tipped with silver. Combine silver with wood to make it.,Uma estaca de madeira com ponta de prata. Combine prata com madeira.
+itemdesc_salt_ring,"Cloth packed with salt, to be laid in a ring. Combine salt with cloth.","Pano cheio de sal, para formar um círculo. Combine sal com pano."
+itemdesc_fire_flask,A flask of oil with a cloth wick. Combine oil with cloth.,Um frasco de óleo com pavio de pano. Combine óleo com pano.
+itemdesc_iron_nails,Iron nails bound to a plank. Combine iron with wood.,Pregos de ferro presos a uma tábua. Combine ferro com madeira.
+itemdesc_bandage,Clean linen for binding wounds. Restores 40 health. Combine two cloths.,Linho limpo para enfaixar ferimentos. Restaura 40 de vida. Combine dois panos.
+toast_picked,Picked up %s,Pegou %s
+toast_full,Backpack full: item left behind,Mochila cheia: item deixado para trás
+autocraft_title,Prepare the trap,Preparar a armadilha
+autocraft_text,You carry materials you never crafted. Craft %s now?,Você carrega materiais que nunca criou. Criar %s agora?
+autocraft_yes,Craft,Criar
+autocraft_no,Not yet,Ainda não

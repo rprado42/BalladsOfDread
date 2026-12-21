@@ -12,10 +12,12 @@ extends CharacterBody3D
 signal caught_player
 signal state_changed(prev: StringName, new: StringName)
 
-const CATCH_DISTANCE := 1.1
-const CATCH_GRACE := 3.0
+const CATCH_GRACE := 3.0  # seconds after a respawn during which minions cannot see or hit the player
 
 var brain := MinionBrain.new()
+var attack := MinionAttack.new()  # contact attack timing (windup, cooldown)
+var _rng := RandomNumberGenerator.new()
+var _lean := 0.0
 var _grace := 0.0
 var player: Node3D
 var _noise_pos := Vector3.ZERO
@@ -27,6 +29,7 @@ var _patrol_i := 0
 
 func _ready() -> void:
 	add_to_group("minions")
+	_rng.randomize()
 	AudioManager.watch_minion(self)
 	if player_path != NodePath():
 		player = get_node_or_null(player_path)
@@ -35,6 +38,7 @@ func _ready() -> void:
 func reset_after_catch() -> void:
 	var prev := brain.state
 	brain.force_patrol()
+	attack.reset()
 	if prev != brain.state:
 		state_changed.emit(prev, brain.state)
 	_has_noise = false
@@ -69,9 +73,25 @@ func _physics_process(delta: float) -> void:
 	if state != prev:
 		brain.report_progress()
 		state_changed.emit(prev, state)
-	if state == &"chase" and player != null and _grace <= 0.0 and player.get("hidden") != true \
-			and global_position.distance_to(player.global_position) <= CATCH_DISTANCE:
-		caught_player.emit()
+	var hittable: bool = state == &"chase" and player != null and _grace <= 0.0 and player.get("hidden") != true
+	var flat := Vector2(global_position.x - player.global_position.x, global_position.z - player.global_position.z).length() if player != null else INF
+	match attack.tick(delta, flat, hittable):
+		&"windup":
+			AudioManager.play_sfx(&"minion_alert", global_position, -4.0)
+		&"strike":
+			_lean = -0.45  # lunge forward
+			if player.has_method("take_hit") and player.take_hit(MinionAttack.roll_damage(_rng), global_position, MinionAttack.KNOCKBACK):
+				caught_player.emit()  # the blow was fatal: the level respawns the player
+				return
+	# telegraph: rear back while winding up, then ease to rest
+	_lean = lerpf(_lean, 0.5 * attack.windup_fraction(), minf(1.0, 10.0 * delta))
+	$MeshInstance3D.rotation.x = _lean
+	if attack.phase == &"windup":
+		velocity = Vector3.ZERO
+		var to_p := player.global_position - global_position
+		to_p.y = 0.0
+		if to_p.length() > 0.1:
+			look_at(global_position + to_p, Vector3.UP)
 		return
 	var target := global_position
 	var speed := walk_speed

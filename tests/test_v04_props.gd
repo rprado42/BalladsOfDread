@@ -290,7 +290,7 @@ func test_world_pickups_use_their_models() -> void:
 		var want: StringName = PropModels.CLUE_MODEL[p.clue] if p.item == &"" else PropModels.ITEM_MODEL[p.item]
 		assert_eq(mi.mesh, PropLib.mesh(want), p.name)
 		n += 1
-	assert_eq(n, 9)
+	assert_eq(n, 11)
 
 func _bad_primitives(root: Node) -> Array:
 	var bad := []

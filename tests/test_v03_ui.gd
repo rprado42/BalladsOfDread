@@ -82,9 +82,9 @@ func test_subtitles_are_big_and_on_a_dark_plate() -> void:
 func test_options_has_text_size_selector() -> void:
 	var o := OptionsMenu.new()
 	add_child_autofree(o)
-	assert_not_null(o._text_size)
-	assert_eq(o._text_size.item_count, 2)
-	o._on_text_size(1)
+	assert_not_null(o.r_text)
+	assert_eq(o.r_text.options.size(), 2)
+	o.r_text.select(1)
 	assert_eq(GameSettings.text_size, 1)
 
 func test_new_strings_translated() -> void:

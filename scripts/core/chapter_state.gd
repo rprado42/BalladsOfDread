@@ -8,8 +8,13 @@ const DEFAULT_CHECKPOINT := &"CP_Start"
 var save_path := "user://save.json"
 var registry := ClueRegistry.new()
 var journal := Journal.new()
-var inventory: Dictionary = {}
-var crafted: Array[StringName] = []  # recipe names; effectiveness is recomputed from clues
+var grid := GridInventory.new()  # the backpack (materials, crafted items, bandages)
+var vitals := Vitals.new()  # health persists (saved); stamina does not
+## Legacy flat view {id: count} of the backpack. Assigning rebuilds the grid (tests / old saves).
+var inventory: Dictionary:
+	get: return grid.totals()
+	set(v): _fill_grid(v)
+var crafted: Array[StringName] = []  # trap recipes crafted so far (history; drives progress). The items live in `grid`
 var checkpoint: StringName = DEFAULT_CHECKPOINT
 var collected: Array[StringName] = []  # pickup node names already taken
 var completed := false
@@ -27,7 +32,8 @@ func reset() -> void:
 	registry = ClueRegistry.new()
 	journal = Journal.new()
 	_wire()
-	inventory = {}
+	grid = GridInventory.new()
+	vitals.reset_full()  # same object: Player / HUD keep their reference
 	crafted = []
 	checkpoint = DEFAULT_CHECKPOINT
 	collected = []
@@ -36,22 +42,60 @@ func reset() -> void:
 func has_save() -> bool:
 	return FileAccess.file_exists(save_path)
 
-## Crafts every recipe the inventory allows (fixed priority), consuming materials.
-func craft_all() -> void:
-	var weak := registry.deduced_weaknesses()
-	for recipe in [&"silver_stake", &"salt_ring", &"fire_flask", &"iron_nails"]:
-		var res := Crafting.craft(recipe, inventory, weak)
-		if res.ok:
-			inventory = res.inventory
-			crafted.append(recipe)
-			journal.record(&"crafted")
+func _fill_grid(totals: Dictionary) -> void:
+	grid = GridInventory.new()
+	for k in totals:
+		grid.add(StringName(k), int(totals[k]))
 
-## Crafted items with `effective` judged against the clues known right now.
+## Called whenever a recipe was crafted (inventory screen, altar fallback): history + journal.
+func note_crafted(recipe: StringName) -> void:
+	if Crafting.RECIPES.has(recipe):
+		crafted.append(recipe)
+		journal.record(&"crafted")
+
+## Crafts one of every trap recipe the backpack allows (fixed priority), consuming materials.
+## Used by the altar's "auto-craft" fallback so the game cannot softlock.
+func craft_all() -> void:
+	for recipe in [&"silver_stake", &"salt_ring", &"fire_flask", &"iron_nails"]:
+		if grid.craft(recipe).ok:
+			note_crafted(recipe)
+
+## Trap recipes the player could still craft right now and has no item of yet (what the altar would offer).
+func autocraft_candidates() -> Array[StringName]:
+	var out: Array[StringName] = []
+	var t := grid.totals()
+	for recipe in [&"silver_stake", &"salt_ring", &"fire_flask", &"iron_nails"]:
+		if int(t.get(recipe, 0)) == 0 and Crafting.can_craft(recipe, t):
+			out.append(recipe)
+	return out
+
+## Recipes the altar should offer to craft for the player: only when crafting every candidate would
+## improve the trap result (fail < partial < win), so a player who prepared properly is never nagged.
+func autocraft_offer() -> Array[StringName]:
+	var cands := autocraft_candidates()
+	if cands.is_empty():
+		return cands
+	var rank := {&"fail": 0, &"partial": 1, &"win": 2}
+	var before: int = rank[TrapSequence.resolve(crafted_items())]
+	var weak := registry.deduced_weaknesses()
+	var items := crafted_items()
+	var trial := grid.dup()
+	for r in cands:
+		if trial.craft(r).ok:
+			items.append({"name": r, "effective": weak.has(Crafting.RECIPES[r].material)})
+	if int(rank[TrapSequence.resolve(items)]) > before:
+		return cands
+	var none: Array[StringName] = []
+	return none
+
+## Crafted trap items in the backpack with `effective` judged against the clues known right now.
 func crafted_items() -> Array[Dictionary]:
 	var weak := registry.deduced_weaknesses()
 	var out: Array[Dictionary] = []
-	for r in crafted:
-		out.append({"name": r, "effective": Crafting.RECIPES.has(r) and weak.has(Crafting.RECIPES[r].material)})
+	for e in grid.entries:
+		if Crafting.RECIPES.has(e.id):
+			for n in int(e.count):
+				out.append({"name": e.id, "effective": weak.has(Crafting.RECIPES[e.id].material)})
 	return out
 
 func save() -> void:
@@ -63,6 +107,8 @@ func save() -> void:
 		"version": SAVE_VERSION,
 		"clues": clues,
 		"inventory": inventory,
+		"grid": grid.to_dict(),
+		"health": vitals.to_dict().health,
 		"crafted": crafted.map(func(r): return str(r)),
 		"checkpoint": str(checkpoint),
 		"collected": collected.map(func(r): return str(r)),
@@ -101,6 +147,14 @@ func load_game() -> bool:
 		if typeof(d.inventory[k]) != TYPE_FLOAT and typeof(d.inventory[k]) != TYPE_INT:
 			return false
 		inv[StringName(k)] = int(d.inventory[k])
+	var new_grid: GridInventory = null
+	if d.has("grid"):
+		new_grid = GridInventory.new()
+		if not new_grid.from_dict(d.grid):
+			return false
+	var new_vitals := Vitals.new()
+	if d.has("health") and not new_vitals.from_dict({"health": d.health}):
+		return false
 	var reg := ClueRegistry.new()
 	for c in d.clues:
 		if typeof(c) != TYPE_STRING or not reg.add(StringName(c)):
@@ -128,7 +182,15 @@ func load_game() -> bool:
 	registry = reg
 	journal = jr
 	_wire()
-	inventory = inv
+	if new_grid != null:
+		grid = new_grid
+	else:  # older save: flat counts + crafted names -> pack them into a fresh grid
+		grid = GridInventory.new()
+		for k in inv:
+			grid.add(k, inv[k])
+		for r in cr:
+			grid.add(r, 1)
+	vitals.from_dict(new_vitals.to_dict())
 	crafted = cr
 	collected = col
 	checkpoint = StringName(d.checkpoint) if d.checkpoint != "" else DEFAULT_CHECKPOINT

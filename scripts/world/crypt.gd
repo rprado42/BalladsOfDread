@@ -6,6 +6,7 @@ extends Node3D
 signal narrator_hint(key: StringName)
 signal trap_won
 signal leave_requested
+signal autocraft_offered(recipes: Array)  # materials in the pack that crafting would turn into a win
 
 const LURE_WINDOW := 20.0
 const ACTIVATE_WINDOW := 4.0
@@ -13,6 +14,9 @@ const CLOSE_WINDOW := 3.0
 
 var stage: StringName = &"idle"  # idle, lure, activate, close, won
 var items: Array[Dictionary] = []
+## Optional hooks set by the game: current crafted items, and the recipes worth auto-crafting (no softlock).
+var items_provider := Callable()
+var autocraft_provider := Callable()
 var _timer := 0.0
 var _second_chance_used := false
 
@@ -35,6 +39,21 @@ func begin_attempt(p_items: Array[Dictionary]) -> void:
 				narrator_hint.emit(&"trap_partial")
 		_:
 			narrator_hint.emit(&"trap_missing_weakness")
+
+## Altar interaction: refreshes the crafted items, and offers to auto-craft when the pack holds the
+## materials of a win that was never crafted (the player cannot get stuck by skipping the backpack).
+func begin_at_altar() -> void:
+	if stage != &"idle":
+		return
+	if items_provider.is_valid():
+		var fresh: Array = items_provider.call()
+		items.assign(fresh)
+	if autocraft_provider.is_valid():
+		var recipes: Array = autocraft_provider.call()
+		if not recipes.is_empty():
+			autocraft_offered.emit(recipes)
+			return
+	begin_attempt(items)
 
 func interact_lure() -> bool:
 	return _step(&"lure", &"activate", ACTIVATE_WINDOW)
@@ -88,7 +107,7 @@ func _ready() -> void:
 ## Inventory items (crafted, with `effective`) are handed over by the game state.
 func _on_interacted(target: Node) -> void:
 	match target.get_meta("crypt_action", &""):
-		"begin": begin_attempt(items)
+		"begin": begin_at_altar()
 		"lure": interact_lure()
 		"activate": interact_activate()
 		"close": interact_close()

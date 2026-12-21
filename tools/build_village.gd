@@ -344,7 +344,7 @@ func _village() -> void:
 	player.name = "Player"
 	player.position = spawn.position
 	vroot.add_child(player)
-	# pickups: every recipe craftable at once (silver 1, salt 1, iron 1, oil 1, wood 2, cloth 2)
+	# pickups: every recipe craftable at once (silver 1, salt 1, iron 1, oil 1, wood 2, cloth 4: bandage costs 2 cloth, so crafting one can never starve the salt ring)
 	var pk := Node3D.new()
 	pk.name = "Pickups"
 	vroot.add_child(pk)
@@ -352,6 +352,8 @@ func _village() -> void:
 	_pickup(pk, "Salt", Vector3(-23, 0, -2), &"salt")
 	_pickup(pk, "Cloth1", Vector3(-17, 0, -3), &"cloth")
 	_pickup(pk, "Cloth2", Vector3(-17, 0, 3), &"cloth")
+	_pickup(pk, "Cloth3", Vector3(-19, 0, 0.2), &"cloth")
+	_pickup(pk, "Cloth4", Vector3(21, 0, 0.5), &"cloth")
 	_pickup(pk, "Silver", Vector3(-4, 0, -19), &"silver")
 	_pickup(pk, "Oil", Vector3(4, 0, -19), &"oil")
 	_pickup(pk, "Iron", Vector3(23, 0, -2), &"iron")

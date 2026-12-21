@@ -2165,6 +2165,36 @@ material_overlay = SubResource("StandardMaterial3D_mo00r")
 mesh = ExtResource("34_fpaiw")
 metadata/glint = true
 
+[node name="Cloth3" type="StaticBody3D" parent="Pickups"]
+transform = Transform3D(0.681998, 0, -0.731354, 0, 1, 0, 0.731354, 0, 0.681998, -19, 0, 0.2)
+script = ExtResource("31_jlmv0")
+item = &"cloth"
+clue = &""
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="Pickups/Cloth3"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.09, 0.123312)
+shape = SubResource("BoxShape3D_7adq5")
+
+[node name="Model" type="MeshInstance3D" parent="Pickups/Cloth3"]
+material_overlay = SubResource("StandardMaterial3D_mo00r")
+mesh = ExtResource("34_fpaiw")
+metadata/glint = true
+
+[node name="Cloth4" type="StaticBody3D" parent="Pickups"]
+transform = Transform3D(0.681998, 0, -0.731354, 0, 1, 0, 0.731354, 0, 0.681998, 21, 0, 0.5)
+script = ExtResource("31_jlmv0")
+item = &"cloth"
+clue = &""
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="Pickups/Cloth4"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.09, 0.123312)
+shape = SubResource("BoxShape3D_7adq5")
+
+[node name="Model" type="MeshInstance3D" parent="Pickups/Cloth4"]
+material_overlay = SubResource("StandardMaterial3D_mo00r")
+mesh = ExtResource("34_fpaiw")
+metadata/glint = true
+
 [node name="Silver" type="StaticBody3D" parent="Pickups"]
 transform = Transform3D(-0.984808, 0, 0.173648, 0, 1, 0, -0.173648, 0, -0.984808, -4, 0, -19)
 script = ExtResource("31_jlmv0")
