@@ -1,6 +1,12 @@
 extends GutTest
 ## v0.3: legible fonts, text size option, mouse input on menus / intro / panels.
 
+func _key() -> InputEventKey:
+	var e := InputEventKey.new()
+	e.keycode = KEY_SPACE
+	e.pressed = true
+	return e
+
 func _click(pos := Vector2(5, 5), button := MOUSE_BUTTON_LEFT, pressed := true) -> InputEventMouseButton:
 	var e := InputEventMouseButton.new()
 	e.button_index = button
@@ -190,3 +196,21 @@ func test_left_click_is_bound_to_interact() -> void:
 		if e is InputEventMouseButton and e.button_index == MOUSE_BUTTON_LEFT:
 			found = true
 	assert_true(found)
+
+# Regression (v0.5.1): the last click/skip changes scene, the intro leaves the tree and
+# get_viewport() becomes null; input handling must not crash on a null viewport.
+func test_intro_last_click_and_skip_survive_leaving_the_tree() -> void:
+	for use_skip in [false, true]:
+		var i := Intro.new()
+		i.go_to_game = false
+		add_child_autofree(i)
+		i.finished.connect(func(): i.get_parent().remove_child(i))
+		i.advance(Intro.SKIP_GRACE + 0.1)
+		if use_skip:
+			i._unhandled_input(_key())
+		else:
+			for k in Intro.BEAT_KEYS.size() + 1:
+				if i.done:
+					break
+				i._unhandled_input(_click())
+		assert_true(i.done, "intro finished (skip=%s)" % use_skip)

@@ -145,12 +145,17 @@ func _finish() -> void:
 func _unhandled_input(event: InputEvent) -> void:
 	if _clock < SKIP_GRACE or done:
 		return
+	# Grab the viewport first: the last beat/skip can leave the tree (scene change),
+	# after which get_viewport() is null.
+	var vp := get_viewport()
 	if event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_LEFT:
 		advance_beat()
-		get_viewport().set_input_as_handled()
+		if vp != null:
+			vp.set_input_as_handled()
 	elif (event is InputEventKey and event.pressed and not event.echo) or (event is InputEventJoypadButton and event.pressed):
 		skip()
-		get_viewport().set_input_as_handled()
+		if vp != null:
+			vp.set_input_as_handled()
 
 ## Jump to the next subtitle beat; after the last one the intro ends.
 func advance_beat() -> void:
