@@ -5,7 +5,7 @@ func test_every_catalog_sound_loads_and_loops_are_flagged() -> void:
 	all.append_array(AudioCatalog.MUSIC)
 	all.append_array(AudioCatalog.AMBIENCE)
 	all.append_array(AudioCatalog.SFX)
-	assert_eq(all.size(), 39)
+	assert_eq(all.size(), 43)  # +4 lute cues (v0.5-B)
 	for n in all:
 		var s := AudioCatalog.stream(n)
 		assert_not_null(s, "%s loads" % n)

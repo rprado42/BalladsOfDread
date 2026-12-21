@@ -135,7 +135,7 @@ func test_intro_shows_mouse_cursor_and_builds_3d_stage() -> void:
 	assert_eq(Input.mouse_mode, Input.MOUSE_MODE_VISIBLE)
 	var st := IntroStage.new()
 	add_child_autofree(st)
-	assert_not_null(st.sage)
+	assert_not_null(st.bard)
 	assert_not_null(st.fire)
 	assert_not_null(st.cam)
 	assert_gte(i._label.get_theme_font_size("font_size"), 28)

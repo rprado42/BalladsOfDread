@@ -1,6 +1,6 @@
 class_name Intro
 extends Control
-## Opening: the Sage by the fire tells the legend in a few subtitle beats.
+## Opening: the Bard by the fire strums softly and tells the legend as a ballad-tale in a few subtitle beats.
 ## Timing is driven by advance(delta) so it is testable. Any key skips; left click advances a beat.
 
 signal finished
@@ -119,6 +119,8 @@ func _next() -> void:
 		return
 	var text := tr(BEAT_KEYS[index])
 	_dur = beat_duration(text)
+	if index > 0:  # the Bard plucks a note between beats (the first beat opens on the strum from the stage)
+		AudioManager.play_sfx(StringName("lute_pluck_%d" % (1 + index % 3)), null, -14.0)
 	alpha = 0.0
 	if _label != null:
 		_label.text = text

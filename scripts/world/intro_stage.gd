@@ -1,10 +1,10 @@
 class_name IntroStage
 extends Node3D
-## 3D set for the opening: a clearing at night, the campfire, the Sage beside it.
+## 3D set for the opening: a clearing at night, the campfire, the wandering Bard beside it, strumming his lute.
 ## Everything is built at runtime. The camera makes a very slow push-in.
 
 var fire: Campfire
-var sage: SageModel
+var bard: BardModel
 var cam: Camera3D
 var _t := 0.0
 const CAM_FROM := Vector3(0.2, 1.5, 5.4)
@@ -29,7 +29,7 @@ func _ready() -> void:
 	env.glow_bloom = 0.1
 	we.environment = env
 	add_child(we)
-	# cold moonlight from behind, for a rim on the Sage and the trees
+	# cold moonlight from behind, for a rim on the Bard and the trees
 	var moon := DirectionalLight3D.new()
 	moon.light_color = Color(0.5, 0.6, 0.95)
 	moon.light_energy = 0.3
@@ -78,16 +78,24 @@ func _ready() -> void:
 	fire = Campfire.new()
 	fire.shadows = false
 	add_child(fire)
-	sage = SageModel.new()
-	sage.position = Vector3(1.9, 0.0, 0.2)
-	sage.rotation.y = atan2(-1.0, 0.1)  # face the fire
-	add_child(sage)
+	bard = BardModel.new()
+	bard.position = Vector3(1.9, 0.0, 0.2)
+	bard.rotation.y = atan2(-1.0, 0.1)  # face the fire
+	bard.strummed.connect(_on_strum)
+	add_child(bard)
 	cam = Camera3D.new()
 	cam.fov = 50.0
 	cam.current = true
 	cam.position = CAM_FROM
 	add_child(cam)
 	cam.look_at(LOOK_AT)
+
+## Soft lute pluck on every stroke of the Bard (a chord on the first stroke of a phrase, single notes after).
+func _on_strum(strength: float) -> void:
+	if strength >= 1.0:
+		AudioManager.play_sfx(&"lute_strum", null, -14.0)
+	else:
+		AudioManager.play_sfx(StringName("lute_pluck_%d" % (1 + bard.strum_count % 3)), null, -15.0)
 
 func _process(delta: float) -> void:
 	_t += delta
