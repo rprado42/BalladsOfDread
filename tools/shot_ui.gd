@@ -1,6 +1,6 @@
 extends SceneTree
 ## Screenshots of the game HUD and menus (software GL):
-##   xvfb-run -a -s "-screen 0 1280x720x24" godot --path . --rendering-driver opengl3 -s tools/shot_ui.gd -- screen=inventory out=/tmp/s [tab=1] [lang=pt_BR] [large=1] [seed=1]
+##   xvfb-run -a -s "-screen 0 1280x720x24" godot --path . --rendering-driver opengl3 -s tools/shot_ui.gd -- screen=inventory out=/tmp/s [tab=1] [lang=pt_BR] [large=1] [seed=1] [say=<key>] [focus=<NodeName>]
 ## screen = hud | hurt | pause | options | inventory | clues | confirm | title_options. seed=1 fills the backpack and some clues.
 func _initialize() -> void:
 	var a := {}
@@ -67,6 +67,12 @@ func _initialize() -> void:
 			"confirm":
 				g._confirm_open = true
 				g._confirm.open(g.tr("autocraft_title"), g.tr("autocraft_text") % "Silver Stake, Salt Ring", g.tr("autocraft_yes"), g.tr("autocraft_no"))
+		if a.has("say"):  # the Bard speaks a locale key (subtitle plate + portrait)
+			g.narrator.say(StringName(a["say"]))
+		if a.has("focus"):  # show the interaction prompt for a node of the level (name), e.g. focus=Salt
+			var tgt: Node = g.level.find_child(str(a["focus"]), true, false)
+			p.sensor.set_physics_process(false)
+			p.sensor.set_target(tgt)
 		if a.has("toast"):
 			g._toasts.push(g.tr("toast_picked") % g.tr("item_salt"))
 			g._toasts.push(g.tr("toast_full"), Color(1.0, 0.55, 0.45))

@@ -89,11 +89,23 @@ func set_prompt(text: String, key := "E") -> void:
 			_cap_label.text = key
 		_label.add_theme_font_size_override("font_size", GameSettings.font_px(PX))
 
+## Distance from the bottom edge to the prompt plate: a fixed share of the screen, or just above the subtitle plate
+## when that is taller (the prompt never collides with the subtitles, the portrait or the HUD bars below them).
+static func gap_for(viewport_h: float, subtitle_top_y: float) -> float:
+	return maxf(viewport_h * 0.25, viewport_h - subtitle_top_y + 12.0)
+
+func _plate_top() -> float:
+	if is_inside_tree():
+		for n in get_tree().get_nodes_in_group("narrator"):
+			if n is Narrator and n.get_viewport() == get_viewport():
+				return (n as Narrator).plate_top()
+	return get_viewport_rect().size.y
+
 func is_showing() -> bool:
 	return _want
 
 func _process(delta: float) -> void:
-	_gap.custom_minimum_size.y = get_viewport_rect().size.y * 0.29
+	_gap.custom_minimum_size.y = gap_for(get_viewport_rect().size.y, _plate_top())
 	_alpha = move_toward(_alpha, 1.0 if _want else 0.0, delta * 8.0)
 	modulate.a = _alpha
 	visible = _alpha > 0.01

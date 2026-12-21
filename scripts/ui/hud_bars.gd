@@ -7,6 +7,7 @@ var vitals: Vitals
 var health_bar: ZBar
 var stamina_bar: ZBar
 var _stamina_alpha := 0.0
+var _col: VBoxContainer
 
 func _init(p_vitals: Vitals = null) -> void:
 	vitals = p_vitals
@@ -22,6 +23,8 @@ func _init(p_vitals: Vitals = null) -> void:
 	col.offset_right = 340
 	col.grow_vertical = Control.GROW_DIRECTION_BEGIN
 	add_child(col)
+	_col = col
+	add_to_group("hud_bars")
 	health_bar = ZBar.new()
 	health_bar.glyph = &"heart"
 	col.add_child(health_bar)
@@ -31,6 +34,10 @@ func _init(p_vitals: Vitals = null) -> void:
 	stamina_bar.color_a = Color(0.95, 0.8, 0.35)
 	stamina_bar.color_b = Color(0.55, 0.42, 0.12)
 	col.add_child(stamina_bar)
+
+## Viewport y of the top edge of the bars (subtitles and prompts keep above it).
+func top_edge() -> float:
+	return _col.global_position.y if _col != null and _col.is_inside_tree() else get_viewport_rect().size.y
 
 func _process(_delta: float) -> void:
 	if vitals == null:
