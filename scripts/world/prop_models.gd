@@ -20,7 +20,7 @@ const WORLD_IDS: Array[StringName] = [
 	&"silver", &"salt", &"iron", &"oil", &"wood", &"cloth", &"clue_stone",
 	&"cask_wine", &"cask_ale", &"cask_oil", &"bell_small", &"bell_great", &"bell_cracked", &"gear_iron", &"gear_wood", &"gear_stone",
 	&"barrel", &"barrel_hide", &"torch_stand", &"note_table", &"note_wool", &"note_horse", &"board_scratch", &"board_tally",
-	&"lectern_book", &"altar", &"sigil_pedestal", &"winch", &"crypt_door", &"crypt_gate", &"lantern", &"minion",
+	&"lectern_book", &"altar", &"sigil_pedestal", &"winch", &"crypt_door", &"crypt_gate", &"lantern",
 ]
 const ICON_IDS: Array[StringName] = [&"silver", &"salt", &"iron", &"oil", &"wood", &"cloth", &"clue_stone", &"scroll",
 	&"silver_stake", &"salt_ring", &"fire_flask", &"iron_nails"]
@@ -30,10 +30,14 @@ static func all_ids() -> Array[StringName]:
 	out.append_array(WORLD_IDS)
 	out.append_array(CRAFTED_IDS)
 	out.append(&"scroll")
+	out.append_array(CreatureModels.all_ids())  # articulated thrall / Strigoi parts
 	return out
 
 static func build(id: StringName) -> PropMesh:
 	var m := PropMesh.new()
+	if CreatureModels.is_creature_id(id):
+		CreatureModels.build(id, m)
+		return m
 	match id:
 		&"silver": _silver(m)
 		&"salt": _salt(m)
@@ -66,7 +70,6 @@ static func build(id: StringName) -> PropMesh:
 		&"crypt_door": _crypt_door(m)
 		&"crypt_gate": _crypt_gate(m)
 		&"lantern": _lantern(m)
-		&"minion": _minion(m)
 		&"silver_stake": _silver_stake(m)
 		&"salt_ring": _salt_ring(m)
 		&"fire_flask": _fire_flask(m)
@@ -564,56 +567,3 @@ static func _lantern(m: PropMesh) -> void:
 		m.tube(&"iron", Vector3(cos(a) * 0.1, 0.03, sin(a) * 0.1), Vector3(cos(a) * 0.085, 0.3, sin(a) * 0.085), 0.012, 0.012, 5)
 	m.lathe(&"iron", PackedVector2Array([Vector2(0.13, 0.3), Vector2(0.115, 0.31), Vector2(0.06, 0.37), Vector2(0.02, 0.4), Vector2(0, 0.4)]), 8, false, 0.2)
 	m.ring(&"iron", Vector3(0, 0.43, 0), Vector3.BACK, 0.05, 0.009, 10, 4)
-
-## The village thrall: a gaunt, hunched villager in rags with sunken glowing eyes. Faces -Z like the Minion body
-## (forward is -Z in Godot), feet at y = 0, about 1.75 m tall.
-static func _minion(m: PropMesh) -> void:
-	m.at(Vector3.ZERO, Vector3(0, 180, 0))
-	for sx in [-1, 1]:
-		m.tube(&"cloth_dark", Vector3(sx * 0.11, 0.92, 0.0), Vector3(sx * 0.14, 0.1, 0.07), 0.095, 0.055, 7, &"", false, 0.3, 0.05, 11 + sx)
-		m.box(&"skin", Vector3(0.1, 0.06, 0.24), Vector3(sx * 0.14, 0.03, 0.14), 0.2, Vector2(0.8, 0.9))
-		for k in 3:  # toes / claws
-			m.tube(&"skin", Vector3(sx * 0.14 + (k - 1) * 0.03, 0.03, 0.26), Vector3(sx * 0.14 + (k - 1) * 0.035, 0.02, 0.31), 0.012, 0.004, 4)
-	m.at(Vector3(0, 0.9, 0.0), Vector3(16, 0, 0))  # hunched forward from the hips
-	var tunic := PackedVector2Array([
-		Vector2(0.27, -0.12), Vector2(0.25, 0.02), Vector2(0.2, 0.2), Vector2(0.19, 0.38), Vector2(0.22, 0.55), Vector2(0.18, 0.66),
-		Vector2(0.09, 0.72), Vector2(0.0, 0.74)])
-	m.lathe(&"cloth_dark", tunic, 10, false, 0.3, Vector2(1.0, 0.7), 0.1, 31)
-	m.box(&"leather", Vector3(0.42, 0.06, 0.3), Vector3(0, 0.02, 0), 0.2, Vector2(0.9, 0.9))  # rope belt
-	# tattered strips hanging from the belt and shoulders
-	for k in 6:
-		var x := -0.2 + 0.08 * k
-		var pts: Array = []
-		for i in 4:
-			var row: Array = []
-			for j in 2:
-				var t := float(i) / 3.0
-				row.append(Vector3(x + 0.05 * j + 0.012 * sin(i * 2.0 + k), 0.0 - t * (0.34 + 0.06 * (k % 3)), 0.15 + 0.03 * t * (1 + (k % 2))))
-			pts.append(row)
-		m.grid(&"cloth_dark", pts, 0.5, true)
-	# neck and head
-	m.tube(&"skin", Vector3(0, 0.66, 0.02), Vector3(0, 0.78, 0.08), 0.05, 0.045, 6)
-	m.at(Vector3(0, 0.9, 0.1), Vector3(14, 0, 0))
-	var head := PackedVector2Array([Vector2(0.0, -0.13), Vector2(0.06, -0.12), Vector2(0.09, -0.06), Vector2(0.1, 0.03), Vector2(0.085, 0.11), Vector2(0.04, 0.16), Vector2(0, 0.17)])
-	m.lathe(&"skin", head, 8, true, 0.2, Vector2(0.95, 1.05), 0.04, 5, [], 0.0, 1)
-	for sx in [-1, 1]:
-		m.box(&"plain_dark", Vector3(0.05, 0.035, 0.03), Vector3(sx * 0.04, 0.05, 0.095), 0.1)  # sunken sockets
-		m.box(&"eye_glow", Vector3(0.022, 0.016, 0.02), Vector3(sx * 0.04, 0.05, 0.105), 0.1)
-	m.box(&"plain_dark", Vector3(0.07, 0.025, 0.03), Vector3(0, -0.05, 0.095), 0.1)  # gaping mouth
-	m.box(&"skin", Vector3(0.025, 0.04, 0.035), Vector3(0, 0.0, 0.1), 0.1)  # nose
-	for k in 7:  # lank hair
-		var a := TAU * k / 7.0
-		m.tube(&"plain_dark", Vector3(cos(a) * 0.07, 0.13, sin(a) * 0.07 - 0.02), Vector3(cos(a) * 0.1, -0.08 - 0.04 * (k % 3), sin(a) * 0.1 - 0.06), 0.012, 0.004, 4)
-	m.pop()
-	# long arms hanging forward, clawed hands
-	for sx in [-1, 1]:
-		var sh := Vector3(sx * 0.23, 0.6, 0.0)
-		var el := Vector3(sx * 0.3, 0.3, 0.1)
-		var wr := Vector3(sx * 0.3, 0.0, 0.26)
-		m.tube(&"skin", sh, el, 0.05, 0.04, 6)
-		m.tube(&"skin", el, wr, 0.04, 0.03, 6)
-		m.box(&"skin", Vector3(0.06, 0.04, 0.09), wr + Vector3(0, -0.01, 0.04), 0.1)
-		for k in 3:
-			m.tube(&"skin", wr + Vector3((k - 1) * 0.02, -0.01, 0.08), wr + Vector3((k - 1) * 0.03, -0.05, 0.17), 0.011, 0.003, 4)
-	m.pop()
-	m.pop()

@@ -41,7 +41,13 @@ func _initialize() -> void:
 		mats[slot] = m
 		return m
 	var report := []
+	var only := ""  # optional: `-- only=thrall_` bakes just the ids starting with that prefix (faster iterations)
+	for a in OS.get_cmdline_user_args():
+		if a.begins_with("only="):
+			only = a.substr(5)
 	for id in PropModels.all_ids():
+		if only != "" and not str(id).begins_with(only):
+			continue
 		var b := PropModels.build(id)
 		var mesh := b.build(mat_for)
 		mesh.resource_name = str(id)

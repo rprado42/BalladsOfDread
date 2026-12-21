@@ -46,6 +46,24 @@ const SLOTS := {
 	&"skin": ["_skin", 64, {}],
 	&"eye_glow": ["_eye_glow", 16, {"emit": 1.0}],
 	&"lantern_glow": ["_flame", 32, {"emit": 1.2}],
+	# --- creatures (generators live in CreatureTextures, names start with "ct_")
+	&"thrall_skin": ["ct_thrall_skin", 128, {}],
+	&"thrall_face": ["ct_thrall_face", 256, {"emit": 0.9}],
+	&"thrall_mouth": ["ct_thrall_mouth", 32, {}],
+	&"thrall_hair": ["ct_thrall_hair", 64, {"two_sided": true}],
+	&"thrall_farmer": ["ct_thrall_farmer", 128, {"two_sided": true}],
+	&"thrall_miller": ["ct_thrall_miller", 128, {"two_sided": true}],
+	&"thrall_acolyte": ["ct_thrall_acolyte", 128, {"two_sided": true}],
+	&"thrall_trousers": ["ct_thrall_trousers", 64, {"two_sided": true}],
+	&"fang": ["ct_fang", 32, {}],
+	&"nail": ["ct_nail", 16, {}],
+	&"strigoi_skin": ["ct_strigoi_skin", 128, {}],
+	&"strigoi_face": ["ct_strigoi_face", 256, {"emit": 1.4}],
+	&"strigoi_hair": ["ct_strigoi_hair", 64, {"two_sided": true}],
+	&"strigoi_coat": ["ct_strigoi_coat", 128, {"two_sided": true}],
+	&"strigoi_cloak": ["ct_strigoi_cloak", 128, {"two_sided": true}],
+	&"strigoi_lace": ["ct_strigoi_lace", 64, {"two_sided": true}],
+	&"strigoi_gold": ["ct_strigoi_gold", 32, {}],
 }
 
 static func make(slot: StringName) -> Dictionary:
@@ -53,7 +71,8 @@ static func make(slot: StringName) -> Dictionary:
 	var sz: int = def[1]
 	var img := Image.create(sz, sz, false, Image.FORMAT_RGBA8)
 	var out := {"albedo": img, "emission": null}
-	var res: Variant = Callable(PropTextures, def[0]).call(img, sz)
+	var gen := Callable(CreatureTextures, def[0]) if str(def[0]).begins_with("ct_") else Callable(PropTextures, def[0])
+	var res: Variant = gen.call(img, sz)
 	if res is Image:
 		out.emission = res
 	return out

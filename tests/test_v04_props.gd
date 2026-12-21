@@ -255,7 +255,7 @@ func test_every_prop_model_is_a_real_textured_mesh() -> void:
 				assert_lte(mat.albedo_texture.get_width(), 256)
 				assert_eq(mat.texture_filter, BaseMaterial3D.TEXTURE_FILTER_NEAREST_WITH_MIPMAPS, "%s nearest filter" % id)
 			tris += (m.surface_get_arrays(s)[Mesh.ARRAY_VERTEX] as PackedVector3Array).size() / 3
-		assert_gt(tris, 60, "%s has real detail (%d tris)" % [id, tris])
+		assert_gt(tris, 30 if CreatureModels.is_creature_id(id) else 60, "%s has real detail (%d tris)" % [id, tris])
 		assert_lt(tris, 2500, id + " stays low poly")
 
 func test_pickup_types_have_non_primitive_mesh_and_icon() -> void:
@@ -376,16 +376,19 @@ func test_assets_md_lists_new_props_and_icons() -> void:
 	for id in PropModels.all_ids():
 		assert_true(md.contains(str(id)), "ASSETS.md should list prop " + str(id))
 
-func test_minion_is_a_creature_not_a_capsule() -> void:
+func test_minion_is_a_jointed_creature_not_a_capsule() -> void:
 	var v := _village()
 	var ms := get_tree().get_nodes_in_group("minions")
 	assert_gte(ms.size(), 2)
+	var seen := {}
 	for m in ms:
-		var mi := m.get_node("MeshInstance3D") as MeshInstance3D
-		assert_eq(mi.mesh.get_class(), "ArrayMesh", "the old standing capsule is gone")
-		assert_true(mi.mesh == PropLib.mesh(&"minion"))
-		assert_gt(mi.mesh.get_aabb().size.y, 1.5)
-		assert_lt(mi.mesh.get_aabb().size.y, 2.0)
+		assert_null(m.get_node_or_null("MeshInstance3D"), "the old stand-in body is gone")
+		var rig := m.get_node("Rig") as CreatureRig
+		assert_not_null(rig)
+		assert_gte(rig.meshes.size(), 11)
+		assert_true(rig.joints.has("jaw") and rig.joints.has("knee_l") and rig.joints.has("el_r"))
+		seen[m.variant] = true
+	assert_gte(seen.size(), 2, "distinct village-role variants")
 
 func test_guidance_lantern_is_modelled() -> void:
 	var v := _village()

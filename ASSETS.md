@@ -123,8 +123,15 @@ Models (id: what it is / where it is used):
 - `torch_stand`: standing torch pole with iron rings and a wrapped head, packed in stones (all village torches)
 - `note_table`, `note_wool`, `note_horse`, `board_scratch`, `board_tally`, `lectern_book`: the six readable story props
 - `altar`, `sigil_pedestal`, `winch`, `crypt_door`: crypt furniture; `crypt_gate`: the village crypt gate (double doors in a stone lintel)
-- `lantern`: guidance lantern; `minion`: the hunched thrall that replaced the capsule body
+- `lantern`: guidance lantern
 - `silver_stake`, `salt_ring`, `fire_flask`, `iron_nails`, `scroll`: icon-only models (crafted results and notes)
+
+Creatures (v0.5-A, articulated: one mesh per body part with its origin at the joint, posed by `CreatureRig` / `CreatureAnim`; geometry `scripts/world/creature_models.gd`, textures `creature_textures.gd`, 64-256 px nearest-filtered, painted procedurally: veins, grave dirt, old blood, cloth weave, tears, brocade):
+- Thrall variants (`farmer`, `miller`, `acolyte`): `thrall_farmer_torso`, `thrall_farmer_head`, `thrall_farmer_uarm_l`, `thrall_farmer_uarm_r`, `thrall_miller_torso`, `thrall_miller_head`, `thrall_miller_uarm_l`, `thrall_miller_uarm_r`, `thrall_acolyte_torso`, `thrall_acolyte_head`, `thrall_acolyte_uarm_l`, `thrall_acolyte_uarm_r`
+- Thrall shared parts: `thrall_jaw`, `thrall_farm_l`, `thrall_farm_r`, `thrall_thigh_l`, `thrall_thigh_r`, `thrall_shin_l`, `thrall_shin_r`
+- The Strigoi (crypt boss, tall decayed nobleman with a ragged cloak): `strigoi_torso`, `strigoi_head`, `strigoi_jaw`, `strigoi_uarm_l`, `strigoi_uarm_r`, `strigoi_farm_l`, `strigoi_farm_r`, `strigoi_thigh_l`, `strigoi_thigh_r`, `strigoi_shin_l`, `strigoi_shin_r`, `strigoi_cloak`
+- Voice: `minion_growl`, `minion_hiss` (derived from the existing generated sounds, see `assets/audio/MANIFEST.md`).
+- Lineup screenshots: `tools/shot_creatures.gd`.
 
 Icons produced (64x64 PNG): `icon_silver`, `icon_salt`, `icon_iron`, `icon_oil`, `icon_wood`, `icon_cloth`, `icon_clue_stone`, `icon_scroll`, `icon_silver_stake`, `icon_salt_ring`, `icon_fire_flask`, `icon_iron_nails`.
 

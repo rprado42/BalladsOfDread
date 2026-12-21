@@ -36,6 +36,8 @@ Loop = verified sample-level seamless (wrap-around jump smaller than normal samp
 | sfx/impact.ogg | 3.3 | `lostwave render impact --seed 46 --set size=1.5 --set dur=3 -o sfx/impact.wav` | CC0 |
 | sfx/minion_alert.ogg | 4.3 | `lostwave render stinger --seed 54 --set pitch=700 --set dur=2.0 --set pre=0.2 -o sfx/minion_alert.wav` | CC0 |
 | sfx/minion_chase_screech.ogg | 3.4 | `lostwave render scrape --seed 55 --set pitch=900 --set pressure=0.9 --set surface=metal --set dur=1.8 -o sfx/minion_chase_screech.wav` | CC0 |
+| sfx/minion_growl.ogg | 2.4 | derived from `minion_alert.ogg` with ffmpeg: `asetrate=48000*0.5,aresample=48000,lowpass=f=700,highpass=f=70,tremolo=f=9:d=0.5,volume=2.2` (an octave down, rumbling) | CC0 |
+| sfx/minion_hiss.ogg | 1.6 | derived from `whisper.ogg` with ffmpeg: `atrim=0.3:1.9,highpass=f=1800,tremolo=f=11:d=0.8` (dry sniffing / hissing breath) | CC0 |
 | sfx/pickup.ogg | 1.7 | `lostwave render coin --seed 50 --set style=chime -o sfx/pickup.wav` | CC0 |
 | sfx/stinger.ogg | 6.2 | `lostwave render stinger --seed 47 --set dur=4 -o sfx/stinger.wav` | CC0 |
 | sfx/torch_ignite.ogg | 3.0 | `lostwave render fire --seed 52 --set size=candle --set dur=3 --set loop=False -o sfx/torch_ignite.wav` | CC0 |

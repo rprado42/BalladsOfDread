@@ -96,7 +96,49 @@ func _enter(s: StringName, window: float) -> void:
 	stage = s
 	_timer = window
 
+## The Strigoi himself, visible while the trap runs (lure -> activate -> close): he rises at the far end of the
+## crypt and closes in as the trap advances. Built at runtime from the baked boss parts.
+const APPARITION_Z := {&"lure": -7.8, &"activate": -5.2, &"close": -3.4}
+var apparition: CreatureRig
+var _app_light: OmniLight3D
+
+func _build_apparition() -> void:
+	apparition = CreatureRig.new()
+	apparition.name = "Strigoi"
+	add_child(apparition)
+	apparition.build(&"strigoi", &"", 99)
+	apparition.position = Vector3(0, 0, APPARITION_Z[&"lure"])
+	apparition.rotation.y = PI  # faces +Z, towards the altar and the player
+	apparition.set_mode(&"idle")
+	apparition.snap()
+	apparition.visible = false
+	_app_light = OmniLight3D.new()
+	_app_light.light_color = Color(1.0, 0.2, 0.15)
+	_app_light.light_energy = 0.0
+	_app_light.omni_range = 5.0
+	apparition.add_child(_app_light)
+	_app_light.position = Vector3(0, 1.6, -0.5)
+
+func _update_apparition(delta: float) -> void:
+	if apparition == null:
+		return
+	var want := APPARITION_Z.has(stage)
+	apparition.visible = want or stage == &"won"
+	if stage == &"won":
+		return
+	if want:
+		apparition.position.z = lerpf(apparition.position.z, APPARITION_Z[stage], minf(1.0, 0.8 * delta))
+		apparition.set_mode(&"walk" if absf(apparition.position.z - APPARITION_Z[stage]) > 0.3 else &"idle")
+		apparition.speed = 0.5
+		var before := apparition.position.z
+		apparition.update(delta, absf(APPARITION_Z[stage] - before) * 0.02 + 0.0)
+		_app_light.light_energy = lerpf(_app_light.light_energy, 0.9, minf(1.0, 2.0 * delta))
+	else:
+		_app_light.light_energy = 0.0
+
 func _ready() -> void:
+	if PropLib.mesh(&"strigoi_torso") != null:
+		_build_apparition()
 	for c in get_children():
 		if c.has_meta("crypt_action"):
 			c.add_to_group("interactable")
@@ -115,3 +157,4 @@ func _on_interacted(target: Node) -> void:
 
 func _process(delta: float) -> void:
 	advance(delta)
+	_update_apparition(delta)
