@@ -13,6 +13,8 @@ Audio is listed in section "Audio" below (generated with lostwave; no Kenney aud
 | Font **Alegreya** (variable, `assets/fonts/Alegreya.ttf`): body, UI, subtitles, journal, notes | Juan Pablo del Peral / Huerta Tipografica (The Alegreya Project Authors) | SIL OFL 1.1 (`assets/fonts/OFL-Alegreya.txt`) | https://github.com/google/fonts/tree/main/ofl/alegreya (upstream https://github.com/huertatipografica/Alegreya) | Yes | Keep OFL.txt; do not sell the font alone |
 | Font **Cinzel** (variable, `assets/fonts/Cinzel.ttf`): title / display | Natanael Gama (The Cinzel Project Authors) | SIL OFL 1.1 (`assets/fonts/OFL-Cinzel.txt`) | https://github.com/google/fonts/tree/main/ofl/cinzel (upstream https://github.com/NDISCOVER/Cinzel) | Yes | Keep OFL.txt; do not sell the font alone |
 | Sage portrait `assets/ui/sage_portrait.png`, Sage model, campfire / flame FX | Generated for this project (`scripts/world/sage_model.gd`, `flame_fx.gd`, `tools/render_portrait.gd`) | Project-original | n/a | Yes | No |
+| Hand-made props (pickups, puzzle objects, story props, crypt furniture, barrels, torch stand, lantern, thrall minion) and their 64-128 px textures: `scripts/world/prop_mesh.gd`, `prop_textures.gd`, `prop_models.gd`, baked by `tools/build_props.gd` into `assets/models/props/` | Generated for this project | Project-original | n/a | Yes | No |
+| Inventory / item icons `assets/ui/icons/icon_<id>.png` (64x64, rendered from those models by `tools/render_icons.gd`) | Generated for this project | Project-original | n/a | Yes | No |
 | Procedural textures (dirt, cobble, road, thatch, wood, crypt stone, blood) | Generated for this project by `tools/prep_assets.py` | Project-original | n/a | Yes | No |
 | Retro post-process shader `assets/shaders/post_retro.gdshader` | Written for this project | Project-original | n/a | Yes | No |
 | GUT test framework (`addons/gut`, excluded from exports) | Tom "Butch" Wesley | MIT | https://github.com/bitwes/Gut | Yes | Keep license file |
@@ -95,3 +97,32 @@ Loop flags are set at runtime in `scripts/core/audio_catalog.gd` (loop tracks: m
 Final bespoke creature/character models (the minions and the strigoi are still primitives), creature voices (current creature sounds are synthetic placeholders), and a Steam capsule art set.
 The free MegaKit has no barrels, wells, carts with goods, gravestones or interior furniture: the PRO version (paid, https://quaternius.itch.io/medieval-village-megakit)
 or a gothic graveyard/dungeon pack would complete the crypt and interiors.
+
+## 4. Hand-made props and icons (project-original)
+
+No third-party art. Everything is built in code (flat-shaded low poly, nearest-filtered procedural textures of 128 px or less):
+
+- Generator: `scripts/world/prop_mesh.gd` (lathe / sweep / extrude / box builder), `scripts/world/prop_textures.gd` (textures), `scripts/world/prop_models.gd` (the models).
+- Baked output: `assets/models/props/<id>.res` plus shared materials in `assets/models/props/materials/`. Rebuild with `godot --headless -s tools/build_props.gd`, then `tools/build_village.gd`.
+- Icons: `godot --rendering-driver opengl3 -s tools/render_icons.gd -- mode=icons` writes `assets/ui/icons/icon_<id>.png` (needs a display, e.g. xvfb); `mode=sheet` makes contact sheets for review.
+
+Models (id: what it is / where it is used):
+
+- `silver`: silver candlestick and two ingots (pickup, item `silver`)
+- `salt`: tied burlap sack with spilled salt (pickup, item `salt`)
+- `iron`: horseshoe and a bundle of nails (pickup, item `iron`)
+- `oil`: amber glass flask with cork (pickup, item `oil`)
+- `wood`: bound bundle of firewood logs (pickup, item `wood`)
+- `cloth`: bolt of blue wool, loose end unrolled (pickup, item `cloth`)
+- `clue_stone`: old standing stone with silver scars (clue pickup `silver_pistol_mark`)
+- `cask_wine`, `cask_ale`, `cask_oil`: casks of the cellar puzzle
+- `bell_small`, `bell_great`, `bell_cracked`: bells on timber frames (church puzzle; `bell_small` is also the crypt lure bell)
+- `gear_iron`, `gear_wood`, `gear_stone`: gear on a stand with crank (mill puzzle)
+- `barrel`: scenery barrel with staves and iron hoops; `barrel_hide`: large hiding barrel with hatch
+- `torch_stand`: standing torch pole with iron rings and a wrapped head, packed in stones (all village torches)
+- `note_table`, `note_wool`, `note_horse`, `board_scratch`, `board_tally`, `lectern_book`: the six readable story props
+- `altar`, `sigil_pedestal`, `winch`, `crypt_door`: crypt furniture; `crypt_gate`: the village crypt gate (double doors in a stone lintel)
+- `lantern`: guidance lantern; `minion`: the hunched thrall that replaced the capsule body
+- `silver_stake`, `salt_ring`, `fire_flask`, `iron_nails`, `scroll`: icon-only models (crafted results and notes)
+
+Icons produced (64x64 PNG): `icon_silver`, `icon_salt`, `icon_iron`, `icon_oil`, `icon_wood`, `icon_cloth`, `icon_clue_stone`, `icon_scroll`, `icon_silver_stake`, `icon_salt_ring`, `icon_fire_flask`, `icon_iron_nails`.
