@@ -2,7 +2,7 @@
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
-**Goal:** Capítulo piloto jogável (~30 min) de terror medieval em primeira pessoa: vila, Strigoi, minions, 3 puzzles e armadilha final, sem combate.
+**Goal:** Capítulo piloto jogável (~30 min) de terror medieval em primeira pessoa: vila, Strigoi, minions, 3 puzzles e armadilha final (combate apenas defensivo contra minions, desde a v0.6).
 
 **Architecture:** Godot 4 com lógica de jogo em classes GDScript puras (`RefCounted`), testáveis sem cena, e cenas finas que só ligam a lógica ao mundo 3D. Estado do capítulo concentrado em um autoload `ChapterState`.
 
@@ -12,7 +12,7 @@
 
 ## Global Constraints
 
-- Sem combate direto: minions nunca são derrotados pelo jogador.
+- Combate defensivo (v0.6-B): o jogador pode ferir e matar minions com custo alto; o Strigoi só cai na armadilha.
 - Estilo low-poly PS1, iluminação por tocha e névoa.
 - Strings em inglês (base) com tradução PT-BR via arquivo CSV de localização.
 - Assets só com licença comercial verificada, listados em `ASSETS.md`.

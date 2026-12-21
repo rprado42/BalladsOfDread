@@ -41,6 +41,10 @@ func _initialize() -> void:
 	await process_frame
 	game._inv.session.craft(&"silver_stake")
 	print("SMOKE backpack=", cs.grid.totals(), " inv_open=", game._inv_open)
+	# v0.6-B: equip the crafted stake from the backpack (Equip action), then strike a minion with it
+	var stake: Dictionary = cs.grid.entries[cs.grid.entries.size() - 1]
+	game._inv.session.set_cursor(stake.x, stake.y)
+	print("SMOKE equip=", game._inv.session.equip_selected(), " btn=", game._inv.btn_equip.text)
 	_tap(Key.KEY_ESCAPE)
 	await process_frame
 	print("SMOKE inv_open=", game._inv_open)
@@ -52,6 +56,20 @@ func _initialize() -> void:
 	await process_frame
 	print("SMOKE options=", game._opts != null, " paused=", game._paused)
 	var pl: Node = game.level.get_node("Player")
+	print("SMOKE equipped=", pl.combat.equipped(), " held=", pl.combat.held_view.shown_id)
+	var dummy = load("res://scenes/minion.tscn").instantiate()
+	dummy.position = pl.global_position - pl.global_transform.basis.z * 1.5
+	game.level.add_child(dummy)
+	await process_frame
+	var hp0: float = dummy.health.health
+	pl.combat.use_down = true
+	pl.combat.use_pressed()
+	pl.combat.use_down = false
+	var t0 := Time.get_ticks_msec()
+	while Time.get_ticks_msec() - t0 < 700:
+		await process_frame
+	print("SMOKE strike health ", hp0, " -> ", dummy.health.health, " stake uses left=", cs.hotbar.uses_left(&"silver_stake"))
+	dummy.queue_free()
 	pl.take_hit(30.0, pl.global_position + Vector3(0, 0, -2))
 	print("SMOKE health=", cs.vitals.health)
 	print("SMOKE done")

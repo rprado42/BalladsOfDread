@@ -126,6 +126,9 @@ Models (id: what it is / where it is used):
 - `altar`, `sigil_pedestal`, `winch`, `crypt_door`: crypt furniture; `crypt_gate`: the village crypt gate (double doors in a stone lintel)
 - `lantern`: guidance lantern
 - `silver_stake`, `salt_ring`, `fire_flask`, `iron_nails`, `scroll`: icon-only models (crafted results and notes)
+- `held_arm`, `held_bandage` (v0.6-B): first-person right forearm + fist (linen sleeve, leather cuff strap, skin) and the bandage roll. The first-person view (`scripts/world/held_item_view.gd`) shows the crafted items with their icon models above (`silver_stake`, `fire_flask`, `salt_ring`, `iron_nails`) plus these two; it renders in a small own-world SubViewport under the retro post layer so it never clips walls.
+
+Combat sounds (v0.6-B) reuse existing generated sounds as PLACEHOLDERS (no new audio tools): stake swing = `creak` (pitched up, quiet), flesh hit = `impact` (pitched down), pain = `minion_hiss`, death = `minion_growl` + `hide_barrel_thud` (pitched down), flask shatter = `impact` (pitched up) + `torch_ignite` (fire), salt pour = `craft` (pitched up), nails scatter = `pickup` (pitched up), stake snap = `impact` (pitched down), bandage = `pickup`. A dedicated stake-thrust whoosh, a glass-break and a body-fall sound would be better.
 
 Creatures (v0.5-A, articulated: one mesh per body part with its origin at the joint, posed by `CreatureRig` / `CreatureAnim`; geometry `scripts/world/creature_models.gd`, textures `creature_textures.gd`, 64-256 px nearest-filtered, painted procedurally: veins, grave dirt, old blood, cloth weave, tears, brocade):
 - Thrall variants (`farmer`, `miller`, `acolyte`): `thrall_farmer_torso`, `thrall_farmer_head`, `thrall_farmer_uarm_l`, `thrall_farmer_uarm_r`, `thrall_miller_torso`, `thrall_miller_head`, `thrall_miller_uarm_l`, `thrall_miller_uarm_r`, `thrall_acolyte_torso`, `thrall_acolyte_head`, `thrall_acolyte_uarm_l`, `thrall_acolyte_uarm_r`
