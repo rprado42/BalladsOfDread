@@ -9,6 +9,7 @@ const ANGLE_STEPS := 24
 const PLAYER_R := 0.35
 const PLAYER_H := 1.7
 const EYE := 1.6
+const Village_SEARCH_TIME := 1.0
 
 func before_each() -> void:
 	ChapterState.reset()
@@ -136,6 +137,11 @@ func _audit(path: String, mode: String) -> Dictionary:
 	var root := _load(path)
 	await get_tree().physics_frame
 	await get_tree().physics_frame
+	# houses start with closed doors (solid): a player opens them with E; the audit opens them so interiors are reachable
+	for d in get_tree().get_nodes_in_group("doors"):
+		d.set_open_instant(true)
+	await get_tree().physics_frame
+	await get_tree().physics_frame
 	var player: Player = root.get_node("Player")
 	player.set_physics_process(false)
 	var space := player.get_world_3d().direct_space_state
@@ -219,6 +225,13 @@ func _audit(path: String, mode: String) -> Dictionary:
 		if txt == "" or txt.begins_with("prompt_") or txt.begins_with("item_"):
 			problems.append("%s: no localized prompt (%s)" % [nm, txt])
 		# activate
+		var note_seen: Array = []
+		var search_note_seen: Array = []
+		var note_cb := func(x: Node) -> void: note_seen.append(x)
+		var snote_cb := func(x: Node) -> void: search_note_seen.append(x)
+		if root.has_signal("note_read"):
+			root.note_read.connect(note_cb)
+			root.search_note.connect(snote_cb)
 		var fired: Array = []
 		var cb := func(t: Node) -> void: fired.append(t)
 		player.interacted.connect(cb)
@@ -230,16 +243,68 @@ func _audit(path: String, mode: String) -> Dictionary:
 		player.interacted.disconnect(cb)
 		if fired.size() != 1 or fired[0] != n:
 			problems.append("%s: %s did not fire interacted for the focused node" % [nm, mode])
+			if root.has_signal("note_read"):
+				root.note_read.disconnect(note_cb)
+				root.search_note.disconnect(snote_cb)
 			continue
-		await _check_effect(root, n, player, problems, nm)
+		await _check_effect(root, n, player, problems, nm, note_seen, search_note_seen)
+		if root.has_signal("note_read"):
+			root.note_read.disconnect(note_cb)
+			root.search_note.disconnect(snote_cb)
 	for k in report.detail:
 		gut.p("AUDIT-DETAIL %s %s" % [k, report.detail[k]])
 	for pr in problems:
 		gut.p("AUDIT %s [%s]: %s" % [path.get_file(), mode, pr])
 	return report
 
-func _check_effect(root: Node, n: Node3D, player: Player, problems: Array, nm: String) -> void:
-	if n is Pickup:
+## Simulates the whole interaction that E / a click started and asserts a concrete outcome.
+func _check_effect(root: Node, n: Node3D, player: Player, problems: Array, nm: String, note_seen: Array = [], search_note_seen: Array = []) -> void:
+	if n is Searchable:
+		if root.search_target != n:
+			problems.append("%s: E did not start a search" % nm)
+			return
+		root.advance_search(0.3)
+		if n.is_searched():
+			problems.append("%s: search finished far too early" % nm)
+		root.advance_search(Village_SEARCH_TIME)
+		if root.search_target != null:
+			problems.append("%s: search never finished" % nm)
+		if not n.is_searched():
+			problems.append("%s: not marked searched in ChapterState" % nm)
+		match n.outcome():
+			&"item":
+				if ChapterState.grid.count_of(n.loot_item) < n.loot_count:
+					problems.append("%s: loot %s did not reach the backpack" % [nm, n.loot_item])
+			&"clue":
+				if not ChapterState.registry.has(n.loot_clue):
+					problems.append("%s: clue not registered" % nm)
+			&"note":
+				if search_note_seen.size() != 1:
+					problems.append("%s: found note was not shown" % nm)
+				elif TranslationServer.translate(n.text_key) == n.text_key:
+					problems.append("%s: note text %s is not localized" % [nm, n.text_key])
+		if InteractInfo.text_for(n, tr) != "" or InteractInfo.is_active(n):
+			problems.append("%s: still offers a prompt after being searched" % nm)
+		root.begin_search(n)
+		if root.search_target != null:
+			problems.append("%s: a searched container can be searched again" % nm)
+	elif n is DoorLeaf:
+		# the E / click that was just simulated acted on an OPEN door (the audit opens them): it must have closed it,
+		# unless the player stood in the doorway (then it refuses so nobody is trapped)
+		var door: Door = n.door()
+		if door.is_open and not door.zone_occupied():
+			problems.append("%s: E on an open door did not close it" % nm)
+		if not door.is_open:
+			door.press(door.global_position + door.global_transform.basis.z * 3.0)  # from outside: opens at once
+			if not door.is_open:
+				problems.append("%s: could not be opened again" % nm)
+		door.set_open_instant(true)
+	elif n is Note:
+		if note_seen.size() != 1 or note_seen[0] != n:
+			problems.append("%s: reading the note did not open the reader signal" % nm)
+		elif TranslationServer.translate(n.text_key()) == n.text_key():
+			problems.append("%s: note text not localized" % nm)
+	elif n is Pickup:
 		if not n.collected or n.visible:
 			problems.append("%s: pickup not collected / still visible" % nm)
 		if n.item != &"" and ChapterState.grid.count_of(n.item) < 1:
@@ -255,6 +320,8 @@ func _check_effect(root: Node, n: Node3D, player: Player, problems: Array, nm: S
 		if cs != null and not cs.disabled:
 			problems.append("%s: collider still enabled after pickup" % nm)
 	elif n is PuzzleLever:
+		if n.uses != 1 or n.fx_log.is_empty():
+			problems.append("%s: no swing / turn / spin effect played" % nm)
 		var pz := root.get_node("Puzzles/" + str(n.puzzle_name))
 		# the last step of a sequence empties the buffer (attempt), so "in buffer" or "attempt made" both count
 		if not (pz._buffer.has(n.step_id) or pz._buffer.is_empty()):

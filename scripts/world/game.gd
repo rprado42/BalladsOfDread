@@ -34,6 +34,7 @@ var _reader: ReadPanel
 var _idle := IdleHint.new()
 var _journal_open := false
 var _prompt: InteractPrompt
+var _action_bar: ActionBar  # progress of a search / door barricade (v0.6)
 
 func _ready() -> void:
 	GameSettings.load_settings()
@@ -200,7 +201,21 @@ func enter_village() -> void:
 		v.backpack_full.connect(func(_id: StringName) -> void:
 			_toasts.push(tr("toast_full"), Color(1.0, 0.55, 0.45))
 			ZUI.snd_denied())
-		v.clue_found.connect(func(id: StringName) -> void: narrator.hint(StringName("clue_" + str(id)))))
+		v.clue_found.connect(func(id: StringName) -> void:
+			narrator.hint(StringName("clue_" + str(id)))
+			_toasts.push(tr("toast_clue_added")))
+		v.puzzle_failed.connect(func(pz: StringName, fails: int) -> void:
+			_toasts.push(tr("toast_puzzle_wrong"), Color(1.0, 0.55, 0.45))
+			var hint_key := "puzzle_hint_" + str(pz)
+			if fails >= 2:
+				_toasts.push(tr(hint_key)))
+		v.puzzle_solved.connect(func(_pz: StringName) -> void: _toasts.push(tr("toast_puzzle_solved")))
+		v.action_progress.connect(func(f: float, text: String) -> void: _action_bar.set_progress(f, text))
+		v.search_done.connect(func(s: Node, out: StringName) -> void:
+			if out == &"nothing":
+				_toasts.push(tr(s.empty_line_key())))
+		v.search_note.connect(func(s: Node) -> void: _open_reader("", tr(s.text_key), tr("note_close")))
+		v.door_barred.connect(func(_d: Node, b: bool) -> void: _toasts.push(tr("toast_door_barred" if b else "toast_door_unbarred"))))
 
 func enter_crypt() -> void:
 	ChapterState.checkpoint = &"CP_Crypt"
@@ -374,6 +389,8 @@ func _build_ui() -> void:
 	_goal_panel.add_child(_goal_label)
 	_prompt = InteractPrompt.new()
 	_ui.add_child(_prompt)
+	_action_bar = ActionBar.new()
+	_ui.add_child(_action_bar)
 	_flash = HurtFlash.new(ChapterState.vitals)
 	_ui.add_child(_flash)
 	_hud = HudBars.new(ChapterState.vitals)

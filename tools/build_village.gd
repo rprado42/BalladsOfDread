@@ -4,6 +4,7 @@ extends SceneTree
 ## Run: godot --headless -s tools/build_village.gd
 
 var vroot: Node3D
+const DOOR_GAP := 1.6  # collision gap of every house door (= Door.width; the navmesh needs >= 1.5 m for agent_radius 0.45 at cell 0.25)
 
 func _initialize() -> void:
 	await process_frame
@@ -49,7 +50,7 @@ func _box(parent: Node, nm: String, pos: Vector3, size: Vector3, col := Color(0.
 
 ## Walled room centred at c, door gap in the +z wall.
 ## Collision shell only; KitBuilder.house() draws the visible walls on top.
-func _building(parent: Node, nm: String, c: Vector3, w: float, d: float, door: float = 1.6, flip := false) -> void:
+func _building(parent: Node, nm: String, c: Vector3, w: float, d: float, door: float = DOOR_GAP, flip := false) -> void:
 	var f := -1.0 if flip else 1.0  # flip puts the door gap in the -z wall
 	var h := 3.1
 	var t := 0.4
@@ -95,10 +96,30 @@ func _pickup(parent: Node, nm: String, pos: Vector3, item: StringName, clue: Str
 	p.set("clue", clue)
 
 func _lever(parent: Node, puzzle: StringName, step: StringName, pos: Vector3) -> void:
-	# the step id doubles as the model id: cask_wine, bell_great, gear_stone ...
+	# the step id doubles as the model id: cask_wine, bell_great, gear_stone ... (the collider is fitted to the whole object)
 	var l := _model_body(parent, "Lever_" + str(step), pos, step, "res://scripts/world/puzzle_lever.gd", 0.0, 0.05, 0.3)
 	l.set("puzzle_name", puzzle)
 	l.set("step_id", step)
+	# v0.6: moving parts. Bell: frame + a bell that swings around the crossbeam. Gear: stand + a wheel that spins.
+	var sid := str(step)
+	var model := l.get_node("Model") as MeshInstance3D
+	if sid.begins_with("bell_"):
+		var size := sid.substr(5)
+		model.mesh = PropLib.mesh(StringName("bell_frame_" + size))
+		var post_h := {"small": 0.62 * 0.72 + 0.62, "great": 0.62 * 1.2 + 0.62, "cracked": 0.62 * 0.95 + 0.62}[size] as float
+		var sw := Node3D.new()
+		sw.name = "Swing"
+		sw.position = Vector3(0, post_h, 0)
+		var bell := PropLib.instance(StringName("bell_swing_" + size), "Bell")
+		sw.add_child(bell)
+		l.add_child(sw)
+	elif sid.begins_with("gear_"):
+		model.mesh = PropLib.mesh(&"gear_stand")
+		var sp := Node3D.new()
+		sp.name = "Spin"
+		sp.position = Vector3(0, 0.78, 0)
+		sp.add_child(PropLib.instance(StringName("gear_wheel_" + sid.substr(5)), "Wheel"))
+		l.add_child(sp)
 
 func _hiding(parent: Node, nm: String, pos: Vector3, yaw := 0.0) -> void:
 	var h := Node3D.new()
@@ -227,7 +248,7 @@ func _dust(parent: Node, pos: Vector3, ext: Vector3, amount := 60) -> void:
 
 func _bake(region: NavigationRegion3D) -> void:
 	var nm := NavigationMesh.new()
-	nm.agent_radius = 0.5  # door gaps are 1.6 m, player capsule radius is 0.35
+	nm.agent_radius = 0.45  # door gaps are 1.6 m, player capsule radius is 0.35
 	nm.agent_height = 1.75
 	nm.agent_max_climb = 0.25
 	nm.cell_size = 0.25
@@ -280,7 +301,7 @@ func _props(geo: Node3D, r: Node3D) -> void:
 		for x in [-6.5, 6.5]:
 			var f := _prop_body(pr, "Fence_%d_%d" % [x, z], Vector3(x, 0, z), Vector3(0.15, 0.8, 2.0))
 			KitBuilder.kit(f, "Prop_WoodenFence_Single", Vector3(0, -0.4, 0), 90.0)
-	for x in [-12.0, -10.0, 10.0, 12.0]:
+	for x in [-12.0, -10.0, 12.0, 14.0]:  # (x = 10 would block the hut 2 doorway)
 		var f := _prop_body(pr, "RoadFence_%d" % x, Vector3(x, 0, 9.4), Vector3(2.0, 0.8, 0.15))
 		KitBuilder.kit(f, "Prop_WoodenFence_Single", Vector3(0, -0.4, 0), 0.0)
 	# rubble along the perimeter (decor only)
@@ -291,6 +312,82 @@ func _props(geo: Node3D, r: Node3D) -> void:
 	for p in [Vector3(-28, 0, 31.8), Vector3(-12, 0, 31.9), Vector3(14, 0, 31.7), Vector3(30, 0, 31.8), Vector3(-33.7, 0, -20), Vector3(33.6, 0, 10), Vector3(-33.6, 0, 8), Vector3(-24, 0, -31.8), Vector3(24, 0, -31.9)]:
 		KitBuilder.kit(rb, "Prop_Brick%d" % (1 + i % 4), p, i * 47.0).name = "Rubble%d" % i
 		i += 1
+
+## Furniture body: collider fitted to the baked model, inside the navmesh region (minions walk around it).
+## `kind` != "" makes it a Searchable with the given loot ({"item": id, "count": n, "clue": id, "text": locale key}).
+func _furn(parent: Node, nm: String, pos: Vector3, id: StringName, yaw: float, kind := &"", loot := {}) -> StaticBody3D:
+	var b := _model_body(parent, nm, pos, id, "res://scripts/world/searchable.gd" if kind != &"" else "", yaw, 0.06, 0.3)
+	if kind != &"":
+		b.set("kind", kind)
+		b.set("loot_item", loot.get("item", &""))
+		b.set("loot_count", loot.get("count", 1))
+		b.set("loot_clue", loot.get("clue", &""))
+		b.set("text_key", loot.get("text", ""))
+	return b
+
+## Makes an existing prop body (crates, barrels outside) searchable.
+func _searchable_prop(pr: Node, nm: String, kind: StringName, loot := {}) -> void:
+	var b := pr.get_node(nm) as StaticBody3D
+	assert(b != null, "no prop " + nm)
+	b.set_script(load("res://scripts/world/searchable.gd"))
+	b.set("kind", kind)
+	b.set("loot_item", loot.get("item", &""))
+	b.set("loot_count", loot.get("count", 1))
+	b.set("loot_clue", loot.get("clue", &""))
+	b.set("text_key", loot.get("text", ""))
+
+## v0.6: furniture + searchable loot in every house. Door lanes (2 m either side of each doorway) stay clear.
+## Essential crafting materials stay as floor pickups; the containers hold extras, notes and "nothing here".
+func _interiors(geo: Node3D) -> void:
+	var fu := Node3D.new()
+	fu.name = "Furniture"
+	geo.add_child(fu)
+	# cottage (door torn off): the bed the player woke in, a chest with linen, a table
+	_furn(fu, "Table_Cottage", Vector3(-2.6, 0, 28.0), &"furn_table", 0.0, &"table")
+	_furn(fu, "Bed_Cottage", Vector3(3.9, 0, 30.9), &"furn_bed", 180.0, &"bed", {"text": "search_note_Bed_Cottage"})
+	_furn(fu, "Chest_Cottage", Vector3(-4.5, 0, 29.4), &"furn_chest", 90.0, &"chest", {"item": &"cloth"})
+	# hut 1
+	_furn(fu, "Bed_Hut1", Vector3(-10.2, 0, 14.8), &"furn_bed", 180.0, &"bed", {"item": &"cloth"})
+	_furn(fu, "Chest_Hut1", Vector3(-5.5, 0, 13.4), &"furn_chest", 270.0, &"chest", {"item": &"oil"})
+	_furn(fu, "Table_Hut1", Vector3(-7.0, 0, 15.2), &"furn_table", 0.0, &"table", {"text": "search_note_Table_Hut1"})
+	_furn(fu, "Stool_Hut1", Vector3(-8.5, 0, 15.1), &"furn_stool", 0.0)
+	# hut 2
+	_furn(fu, "Bed_Hut2", Vector3(10.2, 0, 14.2), &"furn_bed", 180.0, &"bed")
+	_furn(fu, "Shelf_Hut2", Vector3(10.6, 0, 11.9), &"furn_shelf", 270.0, &"shelf", {"item": &"salt"})
+	_furn(fu, "Table_Hut2", Vector3(7.9, 0, 13.6), &"furn_table", 90.0, &"table", {"item": &"wood"})
+	# cellar house
+	_furn(fu, "Table_Cellar", Vector3(-17.8, 0, 1.4), &"furn_table", 90.0, &"table", {"text": "search_note_Table_Cellar"})
+	_furn(fu, "Shelf_Cellar", Vector3(-15.45, 0, -2.0), &"furn_shelf", 270.0, &"shelf", {"item": &"oil"})
+	_furn(fu, "Chest_Cellar", Vector3(-15.55, 0, 2.2), &"furn_chest", 270.0, &"chest", {"item": &"silver"})
+	_furn(fu, "Stool_Cellar", Vector3(-18.2, 0, -3.8), &"furn_stool", 0.0)
+	# mill
+	_furn(fu, "Chest_Mill", Vector3(15.55, 0, 2.5), &"furn_chest", 90.0, &"chest", {"item": &"iron"})
+	_furn(fu, "Crate_Mill", Vector3(16.2, 0, -1.2), &"furn_crate", 20.0, &"crate", {"item": &"wood"})
+	_furn(fu, "Shelf_Mill", Vector3(22.8, 0, -4.55), &"furn_shelf", 0.0, &"shelf", {"item": &"cloth"})
+	_furn(fu, "Table_Mill", Vector3(21.4, 0, -0.9), &"furn_table", 0.0, &"table")
+	# church
+	_furn(fu, "Chest_Church", Vector3(6.5, 0, -14.5), &"furn_chest", 270.0, &"chest", {"item": &"silver"})
+	_furn(fu, "Shelf_Church", Vector3(6.55, 0, -17.2), &"furn_shelf", 270.0, &"shelf", {"item": &"cloth"})
+	_furn(fu, "Cupboard_Church", Vector3(-6.5, 0, -17.2), &"furn_cupboard", 90.0, &"cupboard", {"text": "search_note_Cupboard_Church"})
+	# outdoors: crates and barrels in the yards
+	var pr := geo.get_node("Props")
+	_searchable_prop(pr, "Crates1", &"crate", {"item": &"wood"})
+	_searchable_prop(pr, "Crates3", &"crate")
+	_searchable_prop(pr, "Barrel_-5_25", &"barrel", {"item": &"cloth"})
+	_searchable_prop(pr, "Barrel_5_24", &"barrel")
+	_searchable_prop(pr, "Barrel_24_7", &"barrel", {"item": &"salt"})
+	_searchable_prop(pr, "Barrel_-24_7", &"barrel", {"item": &"oil"})
+
+## Doors live OUTSIDE the navmesh region (closed leaves must not cut the doorways out of the navmesh: minions path
+## "through" a door and open it, see Door.tick_minions).
+func _doors() -> void:
+	var dr := Node3D.new()
+	dr.name = "Doors"
+	vroot.add_child(dr)
+	var door_script: GDScript = load("res://scripts/world/door.gd")
+	for e in [["Door_Cellar", Vector3(-20, 0, 5), 0.0], ["Door_Church", Vector3(0, 0, -11), 0.0], ["Door_Mill", Vector3(20, 0, 5), 0.0],
+			["Door_Hut1", Vector3(-8, 0, 12), 180.0], ["Door_Hut2", Vector3(9, 0, 9.5), 180.0]]:
+		dr.add_child(door_script.build(e[0], e[1], e[2], DOOR_GAP))  # via load(): door.gd uses autoloads, which a -s script cannot name at compile time
 
 func _village() -> void:
 	vroot = Node3D.new()
@@ -316,25 +413,27 @@ func _village() -> void:
 	_building(geo, "Cellar", Vector3(-20, 0, 0), 10, 10)
 	_building(geo, "Church", Vector3(0, 0, -16), 14, 10)
 	_building(geo, "Mill", Vector3(20, 0, 0), 10, 10)
-	KitBuilder.house(vroot, "Cellar", Vector3(-20, 0, 0), 10, 10, 1, true, "Roof_RoundTiles_8x8", Vector2(9.96, 10.33), true, true, true)
-	KitBuilder.house(vroot, "Church", Vector3(0, 0, -16), 14, 10, 1, true, "Roof_RoundTiles_8x14", Vector2(9.96, 15.71), true, true, false)
-	KitBuilder.house(vroot, "Mill", Vector3(20, 0, 0), 10, 10, 1, false, "Roof_RoundTiles_8x8", Vector2(9.96, 10.33), true, true, true)
+	KitBuilder.house(vroot, "Cellar", Vector3(-20, 0, 0), 10, 10, 1, true, "Roof_RoundTiles_8x8", Vector2(9.96, 10.33), true, true, true, false)
+	KitBuilder.house(vroot, "Church", Vector3(0, 0, -16), 14, 10, 1, true, "Roof_RoundTiles_8x14", Vector2(9.96, 15.71), true, true, false, false)
+	KitBuilder.house(vroot, "Mill", Vector3(20, 0, 0), 10, 10, 1, false, "Roof_RoundTiles_8x8", Vector2(9.96, 10.33), true, true, true, false)
 	# perimeter wall with crypt gate gap in the north (stone texture, rubble at the foot)
 	for s in [["N_L", Vector3(-19, 1.5, -33), Vector3(32, 3, 0.6)], ["N_R", Vector3(19, 1.5, -33), Vector3(32, 3, 0.6)],
 			["S", Vector3(0, 1.5, 33), Vector3(70, 3, 0.6)], ["W", Vector3(-34.7, 1.5, 0), Vector3(0.6, 3, 66)], ["E", Vector3(34.7, 1.5, 0), Vector3(0.6, 3, 66)]]:
 		_box(geo, "Wall_" + s[0], s[1], s[2], Color(0.7, 0.7, 0.68), "cobble", 0.3)
 	# a few houses/obstacles in the open (solid boxes dressed as huts)
-	_box(geo, "Hut1", Vector3(-8, 1.55, 14), Vector3(6, 3.1, 4), Color.WHITE, "", 0.25, false)
-	_box(geo, "Hut2", Vector3(9, 1.55, 12.5), Vector3(4, 3.1, 6), Color.WHITE, "", 0.25, false)
-	KitBuilder.house(vroot, "Hut1", Vector3(-8, 0, 14), 6, 4, -1, false, "Roof_RoundTiles_4x6", Vector2(5.52, 7.58), true, true, true)
-	KitBuilder.house(vroot, "Hut2", Vector3(9, 0, 12.5), 4, 6, -1, false, "Roof_RoundTiles_4x6", Vector2(5.52, 7.58), false, true, false)
+	_building(geo, "Hut1", Vector3(-8, 0, 14), 6, 4, DOOR_GAP, true)
+	_building(geo, "Hut2", Vector3(9, 0, 12.5), 4, 6, DOOR_GAP, true)
+	KitBuilder.house(vroot, "Hut1", Vector3(-8, 0, 14), 6, 4, -1, false, "Roof_RoundTiles_4x6", Vector2(5.52, 7.58), true, true, true, false)
+	KitBuilder.house(vroot, "Hut2", Vector3(9, 0, 12.5), 4, 6, -1, false, "Roof_RoundTiles_4x6", Vector2(5.52, 7.58), false, true, false, false)
 	_box(geo, "Well", Vector3(0, 0.6, 4), Vector3(2, 1.2, 2), Color.WHITE, "", 0.25, false)
 	KitBuilder.well(vroot, "WellVisual", Vector3(0, 0, 4))
 	# the player's cottage (door faces north, leaf torn off), spawn inside
 	_building(geo, "Cottage", Vector3(0, 0, 29.5), 10, 6, 1.6, true)
 	KitBuilder.house(vroot, "Cottage", Vector3(0, 0, 29.5), 10, 6, -1, false, "Roof_RoundTiles_6x10", Vector2(8.24, 11.85), true, true, true, false)
 	_props(geo, vroot)
+	_interiors(geo)
 	_bake(region)
+	_doors()
 	# spawn
 	var spawn := Marker3D.new()
 	spawn.name = "PlayerSpawn"
@@ -356,6 +455,9 @@ func _village() -> void:
 	_pickup(pk, "Cloth4", Vector3(21, 0, 0.5), &"cloth")
 	_pickup(pk, "Silver", Vector3(-4, 0, -19), &"silver")
 	_pickup(pk, "Oil", Vector3(4, 0, -19), &"oil")
+	# spares so the ending stays winnable if a stake breaks or a salt ring is spent on thralls (v0.6)
+	_pickup(pk, "Silver2", Vector3(3.5, 0, -13.8), &"silver")
+	_pickup(pk, "Salt2", Vector3(-22.5, 0, 1.0), &"salt")
 	_pickup(pk, "Iron", Vector3(23, 0, -2), &"iron")
 	_pickup(pk, "Wood1", Vector3(23, 0, 3), &"wood")
 	_pickup(pk, "Wood2", Vector3(5, 0, 22), &"wood")
@@ -460,6 +562,10 @@ func _village() -> void:
 	_torch(vroot, "TorchInCellar", Vector3(-16.2, 0, 3.6), 1.3)
 	_torch(vroot, "TorchInChurch", Vector3(-6.2, 0, -13.0), 1.5)
 	_torch(vroot, "TorchInMill", Vector3(24.0, 0, -4.0), 1.3)
+	_torch(vroot, "TorchInChurchE", Vector3(6.0, 0, -12.4), 1.5)  # the nave needs more than one light
+	_torch(vroot, "TorchInChurchW", Vector3(-5.6, 0, -19.9), 1.4)
+	_torch(vroot, "TorchInHut1", Vector3(-5.8, 0, 15.4), 1.3)
+	_torch(vroot, "TorchInHut2", Vector3(7.5, 0, 10.5), 1.3)
 	_torch(vroot, "TorchCrossroads", Vector3(2.6, 0, 0.5), 1.4)
 	_dust(vroot, Vector3(0, 2.0, 0), Vector3(30, 2.0, 30), 120)
 	# minions

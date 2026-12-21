@@ -210,3 +210,34 @@ inv_uses_left,%d uses left,%d usos restantes
 toast_exhausted,Too tired to fight.,Cansado demais para lutar.
 toast_stake_broke,The stake snaps!,A estaca se parte!
 toast_used_up,%s used up,%s gasto
+prompt_search,Search %s,Vasculhar %s
+search_kind_table,the table,a mesa
+search_kind_chest,the chest,o baú
+search_kind_shelf,the shelf,a prateleira
+search_kind_bed,the bed,a cama
+search_kind_cupboard,the cupboard,o armário
+search_kind_crate,the crate,o caixote
+search_kind_barrel,the barrel,o barril
+prompt_door_open,Open door,Abrir porta
+prompt_door_close,Close door,Fechar porta
+prompt_door_open_hold,Open door  (hold to bar it),Abrir porta  (segure para travar)
+prompt_door_unbar,Remove the bar,Retirar a tranca
+prompt_door_barred,The door is barred from inside,A porta está trancada por dentro
+action_search,Searching...,Vasculhando...
+action_bar_door,Barring the door...,Trancando a porta...
+toast_search_empty_1,Nothing but dust.,Nada além de poeira.
+toast_search_empty_2,Empty. Someone got here first.,Vazio. Alguém chegou primeiro.
+toast_search_empty_3,Only rot and cobwebs.,Só podridão e teias.
+toast_search_found,Found: %s,Encontrou: %s
+toast_door_barred,You drop the bar across the door.,Você põe a tranca na porta.
+toast_door_unbarred,You lift the bar.,Você tira a tranca.
+toast_puzzle_wrong,The sound is wrong. Nothing answers.,O som está errado. Nada responde.
+toast_puzzle_solved,Something gives way in the dark.,Algo cede na escuridão.
+toast_clue_added,Noted in the journal.,Anotado no diário.
+puzzle_hint_ChurchBell,"The dead are tolled from the smallest bell to the great one, and last the cracked.","Os mortos são anunciados do menor sino ao grande, e por fim o rachado."
+puzzle_hint_CellarKey,"The cellar's last feast: wine first, then ale, and oil to close.","O último banquete da adega: vinho primeiro, depois cerveja, e óleo para fechar."
+puzzle_hint_MillGears,"The mill was built iron first, then wood, then stone.","O moinho foi feito primeiro de ferro, depois madeira, depois pedra."
+search_note_Table_Hut1,"A child's drawing in charcoal: a tall man with a mouth full of nails. Under it, in a mother's hand: Do not open the door after dark.","Um desenho de criança a carvão: um homem alto com a boca cheia de pregos. Embaixo, na letra de uma mãe: Não abra a porta depois de escurecer."
+search_note_Bed_Cottage,The straw still holds the shape of a sleeper. Scratched into the headboard: He knows my name.,A palha ainda guarda a forma de quem dormiu. Riscado na cabeceira: Ele sabe o meu nome.
+search_note_Table_Cellar,"A tally of casks, crossed out one by one. The last line reads: wine, ale, oil. In that order, or the door stays shut.","Uma contagem de barris, riscados um a um. A última linha diz: vinho, cerveja, óleo. Nessa ordem, ou a porta fica fechada."
+search_note_Cupboard_Church,"Inside the vestment cupboard, a priest's hand: The bells sing small, then great, then cracked. The cracked one was never mended.","No armário das vestes, a letra de um padre: Os sinos cantam o pequeno, depois o grande, depois o rachado. O rachado nunca foi consertado."

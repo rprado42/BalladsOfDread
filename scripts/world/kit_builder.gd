@@ -126,6 +126,9 @@ static func house(parent: Node, nm: String, c: Vector3, w: float, d: float, door
 			kit(root, "Roof_Front_Brick8", gp, g_rot, Vector3(gs, gs * 0.8, 1.0))
 	if chimney:
 		kit(root, "Prop_Chimney", Vector3(w / 2.0 - 1.2, wall_h + 1.4, -d / 4.0), 0.0, Vector3(1.0, 1.4, 1.0))
+	if door != 0:
+		# v0.6: a real ceiling under the roof so the room is closed (and the roof underside never shows the sky)
+		mesh_box(root, "Ceiling", Vector3(0, wall_h - 0.06, 0), Vector3(w - 0.3, 0.12, d - 0.3), "wood", 0.5, Color(0.5, 0.45, 0.4))
 	# wooden floor inside
 	slab(root, "InteriorFloor", Vector3(0, 0.03, 0), Vector2(w - 0.8, d - 0.8), "wood", 0.5, Color(0.8, 0.75, 0.7))
 	return root

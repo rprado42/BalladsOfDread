@@ -10,12 +10,18 @@ const CRYPT_KEYS := {
 const NOTE_KEYS: Array[String] = ["note_door", "note_cloth", "note_toy", "note_scratch", "note_ledger", "note_tally"]
 const STEP_KEYS: Array[String] = ["cask_wine", "cask_ale", "cask_oil", "bell_small", "bell_great", "bell_cracked", "gear_iron", "gear_wood", "gear_stone"]
 const ITEMS: Array[String] = ["silver", "salt", "iron", "oil", "wood", "cloth"]
+const SEARCH_KINDS: Array[String] = ["table", "chest", "shelf", "bed", "cupboard", "crate", "barrel"]
+const DOOR_KEYS: Array[String] = ["prompt_door_open", "prompt_door_close", "prompt_door_open_hold", "prompt_door_unbar", "prompt_door_barred"]
 
 ## Every locale key this class can emit (checked by tests against the CSV).
 static func all_keys() -> Array[String]:
 	var out: Array[String] = ["prompt_pickup", "prompt_examine", "prompt_read", "prompt_lever", "prompt_hide", "prompt_leave_hide", "prompt_enter_crypt", "name_clue_silver_pistol_mark"]
 	for k in CRYPT_KEYS.values():
 		out.append(k)
+	out.append("prompt_search")
+	for k in SEARCH_KINDS:
+		out.append("search_kind_" + k)
+	out.append_array(DOOR_KEYS)
 	for k in NOTE_KEYS:
 		out.append("prompt_" + k)
 	for k in STEP_KEYS:
@@ -30,7 +36,9 @@ static func is_active(target: Node) -> bool:
 		return false
 	if target is Pickup:
 		return not target.collected
-	if target is Note or target is PuzzleLever or target.is_in_group("crypt_door"):
+	if target is Searchable:
+		return not target.is_searched()
+	if target is Note or target is PuzzleLever or target is DoorLeaf or target.is_in_group("crypt_door"):
 		return true
 	if target.get_parent() is HidingSpot:
 		return true
@@ -46,6 +54,16 @@ static func text_for(target: Node, tr_fn: Callable) -> String:
 		if target.item != &"":
 			return str(tr_fn.call("prompt_pickup")) % str(tr_fn.call("item_" + str(target.item)))
 		return str(tr_fn.call("prompt_examine")) % str(tr_fn.call("name_clue_" + str(target.clue)))
+	if target is Searchable:
+		if target.is_searched():
+			return ""
+		return str(tr_fn.call("prompt_search")) % str(tr_fn.call(target.noun_key()))
+	if target is DoorLeaf:
+		var door: Door = target.door()
+		if door == null:
+			return ""
+		var pl := target.get_tree().get_first_node_in_group("player") as Node3D if target.is_inside_tree() else null
+		return str(tr_fn.call(door.prompt_key(pl.global_position if pl != null else door.global_position + Vector3(0, 0, 2))))
 	if target is Note:
 		var k := "prompt_" + str(target.note_id)
 		return str(tr_fn.call(k if NOTE_KEYS.has(str(target.note_id)) else "prompt_read"))

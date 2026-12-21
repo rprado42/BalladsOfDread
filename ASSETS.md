@@ -120,6 +120,8 @@ Models (id: what it is / where it is used):
 - `cask_wine`, `cask_ale`, `cask_oil`: casks of the cellar puzzle
 - `bell_small`, `bell_great`, `bell_cracked`: bells on timber frames (church puzzle; `bell_small` is also the crypt lure bell)
 - `gear_iron`, `gear_wood`, `gear_stone`: gear on a stand with crank (mill puzzle)
+- `bell_frame_small`, `bell_frame_great`, `bell_frame_cracked` + `bell_swing_small`, `bell_swing_great`, `bell_swing_cracked` (v0.6-A): the church bell split into the fixed timber frame and the bell with its yoke (origin on the crossbeam, so it swings around x when rung); `gear_stand`, `gear_wheel_iron`, `gear_wheel_wood`, `gear_wheel_stone`: the mill gear split into stand and the spinning wheel (origin on the axle)
+- `furn_table`, `furn_bed`, `furn_chest`, `furn_shelf`, `furn_cupboard`, `furn_stool`, `furn_crate` (v0.6-A): house furniture (`scripts/world/prop_furniture.gd`, procedural, baked by `tools/build_props.gd`); table, bed, chest, shelf, cupboard and crate are searchable containers (`scripts/world/searchable.gd`)
 - `barrel`: scenery barrel with staves and iron hoops; `barrel_hide`: large hiding barrel with hatch
 - `torch_stand`: standing torch pole with iron rings and a wrapped head, packed in stones (all village torches)
 - `note_table`, `note_wool`, `note_horse`, `board_scratch`, `board_tally`, `lectern_book`: the six readable story props
@@ -142,3 +144,6 @@ Icons produced (64x64 PNG): `icon_silver`, `icon_salt`, `icon_iron`, `icon_oil`,
 ## 5. Menu art (v0.4)
 
 Options, pause and backpack share one look defined in code (`scripts/ui/zui.gd`: palette, parchment grain, gold double border with corner brackets, glyphs for audio / video / controls / language / accessibility / bag / clues / heart / bolt ...). Fonts are Cinzel (titles) and Alegreya (text). Item icons come from section 4 plus `icon_bandage.png`. The four menu sounds are synthesised (sine / noise bursts), CC0 like the rest of the generated audio.
+
+## v0.6-A sounds (synthesised with `tools/make_v06_sfx.py`, numpy + ffmpeg; project-original, CC0)
+`assets/audio/sfx/rummage.ogg` (searching a container), `puzzle_wrong.ogg` (dull clank, wrong order), `door_bar.ogg` (plank dropped across a door), `door_creak.ogg` (0.6 s hinge creak). Bells reuse `bell_toll` (pitched per bell), casks `creak` + `hide_barrel_thud`, gears `craft` + `creak`, minion door thumps `hide_barrel_thud`.

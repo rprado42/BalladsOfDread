@@ -18,6 +18,7 @@ var inventory: Dictionary:
 var crafted: Array[StringName] = []  # trap recipes crafted so far (history; drives progress). The items live in `grid`
 var checkpoint: StringName = DEFAULT_CHECKPOINT
 var collected: Array[StringName] = []  # pickup node names already taken
+var searched: Array[StringName] = []  # searchable container / examined note names already looted (v0.6)
 var completed := false
 var pending_intro := false  # set by New Game; Game consumes it
 
@@ -39,6 +40,7 @@ func reset() -> void:
 	crafted = []
 	checkpoint = DEFAULT_CHECKPOINT
 	collected = []
+	searched = []
 	completed = false
 
 func has_save() -> bool:
@@ -123,6 +125,7 @@ func save() -> void:
 		"crafted": crafted.map(func(r): return str(r)),
 		"checkpoint": str(checkpoint),
 		"collected": collected.map(func(r): return str(r)),
+		"searched": searched.map(func(r): return str(r)),
 		"completed": completed,
 		"journal": journal.to_array(),
 	}
@@ -180,6 +183,11 @@ func load_game() -> bool:
 		if typeof(n) != TYPE_STRING:
 			return false
 		col.append(StringName(n))
+	var sea: Array[StringName] = []
+	if d.get("searched") is Array:
+		for n in d.searched:
+			if typeof(n) == TYPE_STRING:
+				sea.append(StringName(n))
 	var jr := Journal.new()
 	if d.has("journal"):
 		if typeof(d.journal) != TYPE_ARRAY or not jr.load_array(d.journal):
@@ -208,6 +216,7 @@ func load_game() -> bool:
 	hotbar.sync(grid)  # a slot whose item is not in the backpack (old / edited save) empties
 	crafted = cr
 	collected = col
+	searched = sea
 	checkpoint = StringName(d.checkpoint) if d.checkpoint != "" else DEFAULT_CHECKPOINT
 	completed = d.get("completed", false) == true
 	return true

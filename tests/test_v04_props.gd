@@ -290,7 +290,7 @@ func test_world_pickups_use_their_models() -> void:
 		var want: StringName = PropModels.CLUE_MODEL[p.clue] if p.item == &"" else PropModels.ITEM_MODEL[p.item]
 		assert_eq(mi.mesh, PropLib.mesh(want), p.name)
 		n += 1
-	assert_eq(n, 11)
+	assert_eq(n, 13)
 
 func _bad_primitives(root: Node) -> Array:
 	var bad := []
@@ -361,7 +361,13 @@ func test_puzzle_objects_match_their_puzzles() -> void:
 	var got := {}
 	for l in get_tree().get_nodes_in_group("puzzle_lever"):
 		var mi := l.get_node("Model") as MeshInstance3D
-		assert_true(mi.mesh == PropLib.mesh(l.step_id), l.name)
+		# v0.6: bells and gears are split into a fixed part (frame / stand) and a moving part (Swing/Bell, Spin/Wheel)
+		var fixed_id: StringName = l.step_id
+		if str(l.step_id).begins_with("bell_"):
+			fixed_id = StringName("bell_frame_" + str(l.step_id).substr(5))
+		elif str(l.step_id).begins_with("gear_"):
+			fixed_id = &"gear_stand"
+		assert_true(mi.mesh == PropLib.mesh(fixed_id), l.name)
 		if not got.has(l.puzzle_name):
 			got[l.puzzle_name] = []
 		got[l.puzzle_name].append(str(l.step_id))
