@@ -101,6 +101,7 @@ func test_crypt_scene_interactions_and_exit() -> void:
 	var d: Node = load("res://scenes/crypt.tscn").instantiate()
 	add_child_autofree(d)
 	var w: Node = d
+	watch_signals(w)
 	w.get_node("Player").interacted.emit(w.get_node("ExitDoor"))
 	assert_signal_emitted(w, "leave_requested")
 
