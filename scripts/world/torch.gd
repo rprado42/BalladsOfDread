@@ -1,6 +1,6 @@
 class_name Torch
 extends Node3D
-## Wall/standing torch: wooden stick, layered particle flame (FlameFX), flickering warm light, ember particles.
+## Standing torch: wooden pole planted in stones, layered particle flame (FlameFX), flickering warm light, ember particles.
 ## Children are built at runtime (kept out of baked scenes).
 
 @export var light_energy := 1.8
@@ -13,18 +13,9 @@ var _seed := 0.0
 func _ready() -> void:
 	add_to_group("runtime_built")
 	_seed = randf() * 100.0
-	var stick := MeshInstance3D.new()
-	stick.name = "Stick"
-	var cm := CylinderMesh.new()
-	cm.top_radius = 0.05
-	cm.bottom_radius = 0.07
-	cm.height = 1.5
-	cm.radial_segments = 6
-	cm.rings = 1
-	cm.material = KitBuilder.tex_mat("wood", 0.8, Color(0.6, 0.5, 0.45))
-	stick.mesh = cm
-	stick.position = Vector3(0, 0.75, 0)
-	add_child(stick)
+	var stand := PropLib.instance(&"torch_stand", "Stand")  # pole, iron rings, wrapped head, packed stones
+	stand.rotation_degrees.y = _seed * 37.0
+	add_child(stand)
 	var flame := FlameFX.build(0.42, false, 0.6)  # layered billboard flame, no smoke
 	flame.name = "Flame"
 	flame.position = Vector3(0, 1.52, 0)

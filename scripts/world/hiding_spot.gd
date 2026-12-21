@@ -8,6 +8,9 @@ var occupied := false
 
 func _ready() -> void:
 	add_to_group("hiding_spot")
+	var body := get_node_or_null("Body")
+	if body != null:
+		body.add_to_group("interactable")  # the collider the player aims at
 
 static func can_be_seen(player_hidden: bool, distance: float) -> bool:
 	return not player_hidden or distance <= SEE_DISTANCE

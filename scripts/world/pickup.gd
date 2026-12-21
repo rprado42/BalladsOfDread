@@ -8,3 +8,5 @@ var collected := false
 
 func _ready() -> void:
 	add_to_group("pickup")
+	add_to_group("interactable")
+	InteractionSensor.add_glint(self)

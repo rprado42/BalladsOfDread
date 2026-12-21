@@ -53,18 +53,11 @@ static func slab(parent: Node, nm: String, pos: Vector3, size: Vector2, tex: Str
 	mi.rotation_degrees.y = rot_deg
 	return mi
 
-static func barrel(parent: Node, nm: String, pos: Vector3) -> MeshInstance3D:
-	var mi := MeshInstance3D.new()
-	mi.name = nm
-	mi.position = pos + Vector3(0, 0.45, 0)
-	var cm := CylinderMesh.new()
-	cm.top_radius = 0.38
-	cm.bottom_radius = 0.34
-	cm.height = 0.9
-	cm.radial_segments = 8
-	cm.rings = 1
-	cm.material = tex_mat("wood", 0.5, Color(0.75, 0.7, 0.65))
-	mi.mesh = cm
+## Scenery barrel (staves + iron hoops, PropModels "barrel"); `pos` is the base of the barrel.
+static func barrel(parent: Node, nm: String, pos: Vector3, yaw := 0.0) -> MeshInstance3D:
+	var mi := PropLib.instance(&"barrel", nm)
+	mi.position = pos
+	mi.rotation_degrees.y = yaw
 	parent.add_child(mi)
 	return mi
 

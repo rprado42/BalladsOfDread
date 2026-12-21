@@ -18,14 +18,8 @@ func _ready() -> void:
 	add_child(light)
 	lantern = MeshInstance3D.new()
 	lantern.name = "Lantern"
-	var m := BoxMesh.new()
-	m.size = Vector3(0.18, 0.28, 0.18)
-	var mat := StandardMaterial3D.new()
-	mat.albedo_color = Color(1.0, 0.75, 0.4)
-	mat.emission_enabled = true
-	mat.emission = Color(1.0, 0.6, 0.2)
-	m.material = mat
-	lantern.mesh = m
+	lantern.mesh = PropLib.mesh(&"lantern")  # iron cage lantern with a glowing core
+	lantern.position = Vector3(0, -0.2, 0)
 	add_child(lantern)
 	lantern.visible = false
 	set_process(false)

@@ -62,61 +62,51 @@ func _building(parent: Node, nm: String, c: Vector3, w: float, d: float, door: f
 	_box(parent, nm + "_SR", c + Vector3((door + seg) / 2, h / 2, f * d / 2), Vector3(seg, h, t), col, "", 0.25, false)
 	_box(parent, nm + "_Lintel", c + Vector3(0, h - 0.4, f * d / 2), Vector3(door, 0.8, t), col, "", 0.25, false)
 
+## Prop body: StaticBody3D (optionally scripted) with the baked PropModels mesh + a collider fitted to it.
+## The body origin is on the floor; `yaw` rotates the whole prop (models face +Z).
+func _model_body(parent: Node, nm: String, pos: Vector3, id: StringName, script_path := "", yaw := 0.0, pad := 0.1, min_edge := 0.3) -> StaticBody3D:
+	var b := StaticBody3D.new()
+	if script_path != "":
+		b.set_script(load(script_path))
+	b.name = nm
+	b.position = pos
+	b.rotation_degrees.y = yaw
+	var fit := PropLib.fit_box(id, pad, min_edge)
+	var cs := CollisionShape3D.new()
+	cs.name = "CollisionShape3D"
+	var sh := BoxShape3D.new()
+	sh.size = fit.size
+	cs.shape = sh
+	cs.position = fit.get_center()
+	b.add_child(cs)
+	var mi := PropLib.instance(id, "Model")
+	assert(mi != null, "missing baked prop " + str(id) + " (run tools/build_props.gd)")
+	b.add_child(mi)
+	parent.add_child(b)
+	return b
+
+func _spin(nm: String) -> float:
+	return float(nm.hash() % 360)
+
 func _pickup(parent: Node, nm: String, pos: Vector3, item: StringName, clue: StringName = &"") -> void:
-	var p := StaticBody3D.new()
-	p.set_script(load("res://scripts/world/pickup.gd"))
-	p.name = nm
-	p.position = pos + Vector3(0, 0.25, 0)
+	var id: StringName = PropModels.CLUE_MODEL[clue] if item == &"" else PropModels.ITEM_MODEL[item]
+	var p := _model_body(parent, nm, pos, id, "res://scripts/world/pickup.gd", _spin(nm), 0.1, 0.4)
 	p.set("item", item)
 	p.set("clue", clue)
-	var cs := CollisionShape3D.new()
-	cs.name = "CollisionShape3D"
-	var sh := BoxShape3D.new()
-	sh.size = Vector3(0.5, 0.5, 0.5)
-	cs.shape = sh
-	var mi := MeshInstance3D.new()
-	var bm := BoxMesh.new()
-	bm.size = Vector3(0.4, 0.4, 0.4)
-	var mat := StandardMaterial3D.new()
-	mat.albedo_color = Color(0.9, 0.8, 0.3) if clue != &"" else Color(0.6, 0.7, 0.9)
-	mat.emission_enabled = true
-	mat.emission = mat.albedo_color
-	mat.emission_energy_multiplier = 0.6
-	mat.texture_filter = BaseMaterial3D.TEXTURE_FILTER_NEAREST
-	bm.material = mat
-	mi.mesh = bm
-	p.add_child(cs)
-	p.add_child(mi)
-	parent.add_child(p)
 
 func _lever(parent: Node, puzzle: StringName, step: StringName, pos: Vector3) -> void:
-	var l := StaticBody3D.new()
-	l.set_script(load("res://scripts/world/puzzle_lever.gd"))
-	l.name = "Lever_" + str(step)
-	l.position = pos + Vector3(0, 0.6, 0)
+	# the step id doubles as the model id: cask_wine, bell_great, gear_stone ...
+	var l := _model_body(parent, "Lever_" + str(step), pos, step, "res://scripts/world/puzzle_lever.gd", 0.0, 0.05, 0.3)
 	l.set("puzzle_name", puzzle)
 	l.set("step_id", step)
-	var cs := CollisionShape3D.new()
-	cs.name = "CollisionShape3D"
-	var sh := BoxShape3D.new()
-	sh.size = Vector3(0.4, 1.2, 0.4)
-	cs.shape = sh
-	var mi := MeshInstance3D.new()
-	var bm := BoxMesh.new()
-	bm.size = Vector3(0.4, 1.2, 0.4)
-	bm.material = KitBuilder.tex_mat("wood", 0.8, Color(0.85, 0.45, 0.4))
-	mi.mesh = bm
-	l.add_child(cs)
-	l.add_child(mi)
-	parent.add_child(l)
 
-func _hiding(parent: Node, nm: String, pos: Vector3) -> void:
+func _hiding(parent: Node, nm: String, pos: Vector3, yaw := 0.0) -> void:
 	var h := Node3D.new()
 	h.set_script(load("res://scripts/world/hiding_spot.gd"))
 	h.name = nm
 	h.position = pos
 	parent.add_child(h)
-	_box(h, "Body", Vector3(0, 0.9, 0), Vector3(1.0, 1.8, 0.8), Color(0.55, 0.45, 0.4), "wood", 0.6)
+	_model_body(h, "Body", Vector3.ZERO, &"barrel_hide", "", yaw, 0.04, 0.3)
 
 func _checkpoint(parent: Node, nm: String, pos: Vector3) -> void:
 	var a := Area3D.new()
@@ -131,32 +121,10 @@ func _checkpoint(parent: Node, nm: String, pos: Vector3) -> void:
 	a.add_child(cs)
 	parent.add_child(a)
 
-## Readable story prop. Collision cube + coloured mesh; text comes from the locale key = nm.
-func _note(parent: Node, nm: String, pos: Vector3, col: Color, size := Vector3(0.5, 0.35, 0.4)) -> void:
-	var n := StaticBody3D.new()
-	n.set_script(load("res://scripts/world/note.gd"))
-	n.name = nm
-	n.position = pos + Vector3(0, size.y / 2.0, 0)
+## Readable story prop (modelled, text comes from the locale key = nm).
+func _note(parent: Node, nm: String, pos: Vector3, id: StringName, yaw := 0.0) -> void:
+	var n := _model_body(parent, nm, pos, id, "res://scripts/world/note.gd", yaw, 0.1, 0.35)
 	n.set("note_id", StringName(nm))
-	var cs := CollisionShape3D.new()
-	cs.name = "CollisionShape3D"
-	var sh := BoxShape3D.new()
-	sh.size = size + Vector3(0.2, 0.2, 0.2)
-	cs.shape = sh
-	var mi := MeshInstance3D.new()
-	mi.name = "MeshInstance3D"
-	var bm := BoxMesh.new()
-	bm.size = size
-	var mat := StandardMaterial3D.new()
-	mat.albedo_color = col
-	mat.emission_enabled = true
-	mat.emission = col
-	mat.emission_energy_multiplier = 0.25
-	bm.material = mat
-	mi.mesh = bm
-	n.add_child(cs)
-	n.add_child(mi)
-	parent.add_child(n)
 
 ## Flat, non-colliding stain/decal for the blood trail.
 func _stain(parent: Node, nm: String, pos: Vector3, sz: Vector2) -> void:
@@ -305,7 +273,7 @@ func _props(geo: Node3D, r: Node3D) -> void:
 	# barrels
 	for bp in [Vector3(-5.4, 0, 24.5), Vector3(-5.9, 0, 25.5), Vector3(5.4, 0, 24.2), Vector3(24.5, 0, 7.5), Vector3(-24.6, 0, 7.4), Vector3(3.0, 0, -9.6), Vector3(-3.0, 0, -9.8)]:
 		var b := _prop_body(pr, "Barrel_%d_%d" % [bp.x, bp.z], bp, Vector3(0.75, 0.9, 0.75))
-		KitBuilder.barrel(b, "Visual", Vector3(0, -0.45, 0))
+		KitBuilder.barrel(b, "Visual", Vector3(0, -0.45, 0), float(bp.x * 7.0 + bp.z * 13.0))
 	# yard fences west/east of the cottage and along the inner road
 	var fz := [22.0, 24.0, 26.0, 28.0]
 	for z in fz:
@@ -419,10 +387,10 @@ func _village() -> void:
 	var hs := Node3D.new()
 	hs.name = "HidingSpots"
 	vroot.add_child(hs)
-	_hiding(hs, "HideCellar", Vector3(-24, 0, 3.5))
-	_hiding(hs, "HideChurch", Vector3(5, 0, -20))
-	_hiding(hs, "HideMill", Vector3(24, 0, 4))
-	_hiding(hs, "HideYard", Vector3(-12, 0, 18))
+	_hiding(hs, "HideCellar", Vector3(-24, 0, 3.5), 90.0)
+	_hiding(hs, "HideChurch", Vector3(5, 0, -20), 0.0)
+	_hiding(hs, "HideMill", Vector3(24, 0, 4), 270.0)
+	_hiding(hs, "HideYard", Vector3(-12, 0, 18), 35.0)
 	# checkpoints
 	var cps := Node3D.new()
 	cps.name = "Checkpoints"
@@ -448,12 +416,12 @@ func _village() -> void:
 	var nt := Node3D.new()
 	nt.name = "Notes"
 	vroot.add_child(nt)
-	_note(nt, "note_door", Vector3(-8, 0, 11.2), Color(0.55, 0.45, 0.3), Vector3(0.7, 0.5, 0.5))
-	_note(nt, "note_cloth", Vector3(0, 0, 2.7), Color(0.2, 0.3, 0.6), Vector3(0.6, 0.12, 0.5))
-	_note(nt, "note_toy", Vector3(9, 0, 8.6), Color(0.5, 0.33, 0.15), Vector3(0.35, 0.3, 0.2))
-	_note(nt, "note_scratch", Vector3(-23.8, 0, 0.8), Color(0.45, 0.4, 0.35), Vector3(0.5, 0.9, 0.12))
-	_note(nt, "note_ledger", Vector3(-6, 0, -14), Color(0.8, 0.75, 0.6), Vector3(0.5, 0.15, 0.4))
-	_note(nt, "note_tally", Vector3(24.2, 0, 0.8), Color(0.7, 0.7, 0.68), Vector3(0.5, 0.9, 0.12))
+	_note(nt, "note_door", Vector3(-8, 0, 11.1), &"note_table", 15.0)
+	_note(nt, "note_cloth", Vector3(0, 0.06, 2.5), &"note_wool", 20.0)
+	_note(nt, "note_toy", Vector3(9, 0, 8.6), &"note_horse", 140.0)
+	_note(nt, "note_scratch", Vector3(-24.45, 0, 0.8), &"board_scratch", 90.0)
+	_note(nt, "note_ledger", Vector3(-6, 0, -14), &"lectern_book", 0.0)
+	_note(nt, "note_tally", Vector3(24.45, 0, 0.8), &"board_tally", 270.0)
 	# soft guidance: lantern shows at the current objective's anchor after the player idles
 	var gd := Node3D.new()
 	gd.name = "Guidance"
@@ -470,9 +438,11 @@ func _village() -> void:
 		anc.add_child(m)
 	# crypt door (north gate)
 	# gate fills the whole 6 m gap (it was 4 m: players could slip around it)
-	var door := _box(vroot, "CryptDoor", Vector3(0, 1.4, -33), Vector3(6, 2.8, 0.6), Color(0.5, 0.42, 0.38), "wood", 0.5)
+	var door := _box(vroot, "CryptDoor", Vector3(0, 1.4, -33), Vector3(6, 2.8, 0.6), Color.WHITE, "", 0.25, false)
 	door.add_to_group("crypt_door", true)
-	KitBuilder.kit(door, "Wall_Arch", Vector3(0, -1.4, 0.34), 0.0, Vector3(3.0, 1.0, 1.0))
+	door.add_to_group("interactable", true)
+	var gate := PropLib.instance(&"crypt_gate", "Model")
+	door.add_child(gate)
 	_torch(vroot, "TorchCrypt_L", Vector3(-3.6, 0, -31.7), 2.2)
 	_torch(vroot, "TorchCrypt_R", Vector3(3.6, 0, -31.7), 2.2)
 	# door torches (warm pools of light guiding the eye) + lantern at the crossroads
@@ -553,12 +523,12 @@ func _crypt() -> void:
 	player.name = "Player"
 	player.position = spawn.position
 	r.add_child(player)
-	# interactables: altar (begin), bell (lure), sigil (activate), gate (close), exit door
-	for e in [["Altar", Vector3(0, 0.5, 6), "begin"], ["LureBell", Vector3(-5, 0.5, 0), "lure"], ["Sigil", Vector3(5, 0.5, 0), "activate"],
-			["Gate", Vector3(0, 0.5, -9), "close"], ["ExitDoor", Vector3(0, 1.4, 11.6), "exit"]]:
-		var tx := "wood" if e[0] == "Gate" or e[0] == "ExitDoor" else "crypt_stone"
-		var b := _box(r, e[0], e[1], Vector3(1.2, 1.0, 1.2), Color(0.95, 0.8, 0.8), tx, 0.8)
-		b.set_meta("crypt_action", e[2])
+	# interactables: altar (begin), bell (lure), sigil (activate), winch (close the gate), exit door
+	for e in [["Altar", Vector3(0, 0, 6), &"altar", 0.0, "begin"], ["LureBell", Vector3(-5, 0, 0), &"bell_small", 0.0, "lure"],
+			["Sigil", Vector3(5, 0, 0), &"sigil_pedestal", 0.0, "activate"], ["Gate", Vector3(0, 0, -9), &"winch", 0.0, "close"],
+			["ExitDoor", Vector3(0, 0, 11.55), &"crypt_door", 180.0, "exit"]]:
+		var b := _model_body(r, e[0], e[1], e[2], "", e[3], 0.06, 0.3)
+		b.set_meta("crypt_action", e[4])
 	_own(r, r)
 	r.set_script(load("res://scripts/world/crypt.gd"))
 	_save(r, "res://scenes/crypt.tscn")

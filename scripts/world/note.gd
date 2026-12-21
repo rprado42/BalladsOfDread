@@ -7,6 +7,7 @@ extends StaticBody3D
 
 func _ready() -> void:
 	add_to_group("note")
+	add_to_group("interactable")
 
 func text_key() -> String:
 	return str(note_id)

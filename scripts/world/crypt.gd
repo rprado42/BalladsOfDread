@@ -78,6 +78,9 @@ func _enter(s: StringName, window: float) -> void:
 	_timer = window
 
 func _ready() -> void:
+	for c in get_children():
+		if c.has_meta("crypt_action"):
+			c.add_to_group("interactable")
 	var p := get_node_or_null("Player")
 	if p != null:
 		p.interacted.connect(_on_interacted)
