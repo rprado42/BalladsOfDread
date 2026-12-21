@@ -58,6 +58,13 @@ func _gui_input(event: InputEvent) -> void:
 		if not Rect2i(0, 0, session.inv.cols, session.inv.rows).has_point(c):
 			return
 		if event.button_index == MOUSE_BUTTON_LEFT:
+			if event.pressed and event.double_click:  # double-click = equip (the first click had picked the item up: put it back)
+				session.cancel()
+				session.set_cursor(c.x, c.y)
+				acted.emit(session.equip_selected())
+				_press_cell = Vector2i(-1, -1)
+				accept_event()
+				return
 			if event.pressed:
 				grab_focus()
 				session.set_cursor(c.x, c.y)
@@ -87,6 +94,9 @@ func _gui_input(event: InputEvent) -> void:
 		accept_event()
 	elif event.is_action_pressed(&"inv_use"):
 		acted.emit(session.use_selected())
+		accept_event()
+	elif event.is_action_pressed(&"inv_equip"):
+		acted.emit(session.equip_selected())
 		accept_event()
 
 func _nav(dx: int, dy: int) -> void:
@@ -161,6 +171,13 @@ func _draw_entry(e: Dictionary, highlight: bool, combine_src: bool, shift := Vec
 			draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 		else:
 			draw_texture_rect(tex, Rect2(c - Vector2(d, d) * 0.5, Vector2(d, d)), false, Color(1, 1, 1, alpha))
+	var slot := ChapterState.hotbar.slot_of(e.id)
+	if slot >= 0 and alpha >= 1.0:  # in the hotbar: a small gold badge with the slot number (v0.6-B)
+		var bf := get_theme_font("font", "Label")
+		var bc := r.position + Vector2(r.size.x - 13, 13)
+		draw_circle(bc, 11.0, Color(0, 0, 0, 0.8))
+		draw_arc(bc, 11.0, 0.0, TAU, 20, ZUI.GOLD_BRIGHT if ChapterState.hotbar.selected == slot else ZUI.GOLD_DIM, 2.0)
+		draw_string(bf, bc + Vector2(-4, 6), str(slot + 1), HORIZONTAL_ALIGNMENT_LEFT, -1, 16, ZUI.GOLD_BRIGHT)
 	if int(e.count) > 1:
 		var f := get_theme_font("font", "Label")
 		var txt := "x%d" % int(e.count)

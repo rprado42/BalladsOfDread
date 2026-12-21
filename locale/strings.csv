@@ -18,8 +18,10 @@ opt_stick,Stick sensitivity,Sensibilidade do analógico
 opt_back,Back,Voltar
 opt_controls_title,Controls,Controles
 opt_controls_text,"Keyboard: WASD move, Mouse look, Shift sprint, Ctrl crouch, E interact, I backpack, J journal, Esc pause.
-Gamepad: Left stick move, Right stick look, L-stick click sprint, A interact, B crouch, Select backpack, Y journal, Start pause.","Teclado: WASD move, Mouse olha, Shift corre, Ctrl agacha, E interage, I mochila, J diário, Esc pausa.
-Gamepad: Analógico esquerdo move, direito olha, clique no analógico corre, A interage, B agacha, Select mochila, Y diário, Start pausa."
+Items: 1-4 or mouse wheel choose, left click use (strike, throw, pour; hold for the bandage), right click or F shove.
+Gamepad: Left stick move, Right stick look, L-stick click sprint, A interact, B crouch, Select backpack, Y journal, Start pause, LB / RB choose item, RT use, X shove.","Teclado: WASD move, Mouse olha, Shift corre, Ctrl agacha, E interage, I mochila, J diário, Esc pausa.
+Itens: 1-4 ou roda do mouse escolhem, clique esquerdo usa (golpear, arremessar, derramar; segure para a bandagem), clique direito ou F empurra.
+Gamepad: Analógico esquerdo move, direito olha, clique no analógico corre, A interage, B agacha, Select mochila, Y diário, Start pausa, LB / RB escolhem item, RT usa, X empurra."
 bard_name,The Bard,O Bardo
 intro_1,"Come closer to the fire, friend. Not too close; the dark is listening.","Chegue mais perto do fogo, amigo. Não demais; a escuridão está ouvindo."
 intro_2,"Let me sing you of a farmer, a village that stopped answering its doors, and a thing that fed on the silence.","Deixe-me cantar sobre um camponês, uma vila que parou de abrir as portas e uma coisa que se alimentava do silêncio."
@@ -158,7 +160,7 @@ pause_condition,Condition,Condição
 inv_title,Backpack,Mochila
 inv_tab_backpack,Backpack,Mochila
 inv_tab_clues,Clues,Pistas
-inv_hint,"Arrows: move    Enter / A: grab, drop    R / X: rotate    U / Y: use    Q / E: tabs    Esc: close","Setas: mover    Enter / A: pegar, soltar    R / X: girar    U / Y: usar    Q / E: abas    Esc: fechar"
+inv_hint,"Arrows: move    Enter / A: grab, drop    R / X: rotate    U / Y: use    F / R3 or double-click: equip    Q / E: tabs    Esc: close","Setas: mover    Enter / A: pegar, soltar    R / X: girar    U / Y: usar    F / R3 ou duplo clique: equipar    Q / E: abas    Esc: fechar"
 inv_use,Use,Usar
 inv_combine,Combine,Combinar
 inv_rotate,Rotate,Girar
@@ -186,15 +188,25 @@ itemdesc_iron,"A horseshoe and a few nails. Cold iron, good for pinning the dead
 itemdesc_oil,A flask of lamp oil. It burns hot and bright.,Um frasco de óleo de lamparina. Queima forte e claro.
 itemdesc_wood,"Dry firewood, sturdy enough to carve a point.","Lenha seca, firme o bastante para talhar uma ponta."
 itemdesc_cloth,"A roll of linen. Good for wrapping, binding, or a wick.","Um rolo de linho. Serve para embrulhar, enfaixar ou fazer pavio."
-itemdesc_silver_stake,A wooden stake tipped with silver. Combine silver with wood to make it.,Uma estaca de madeira com ponta de prata. Combine prata com madeira.
-itemdesc_salt_ring,"Cloth packed with salt, to be laid in a ring. Combine salt with cloth.","Pano cheio de sal, para formar um círculo. Combine sal com pano."
-itemdesc_fire_flask,A flask of oil with a cloth wick. Combine oil with cloth.,Um frasco de óleo com pavio de pano. Combine óleo com pano.
-itemdesc_iron_nails,Iron nails bound to a plank. Combine iron with wood.,Pregos de ferro presos a uma tábua. Combine ferro com madeira.
-itemdesc_bandage,Clean linen for binding wounds. Restores 40 health. Combine two cloths.,Linho limpo para enfaixar ferimentos. Restaura 40 de vida. Combine dois panos.
+itemdesc_silver_stake,"A wooden stake tipped with silver. Combine silver with wood to make it. Equipped: click to strike (35 damage, 20 stamina, breaks after 12 hits).","Uma estaca de madeira com ponta de prata. Combine prata com madeira. Equipada: clique para golpear (35 de dano, 20 de estamina, quebra após 12 golpes)."
+itemdesc_salt_ring,"Cloth packed with salt, to be laid in a ring. Combine salt with cloth. Equipped: click to pour a circle minions will not cross for 12 s.","Pano cheio de sal, para formar um círculo. Combine sal com pano. Equipado: clique para derramar um círculo que os servos não cruzam por 12 s."
+itemdesc_fire_flask,A flask of oil with a cloth wick. Combine oil with cloth. Equipped: click to throw; the fire burns and scares minions for 5 s.,Um frasco de óleo com pavio de pano. Combine óleo com pano. Equipado: clique para arremessar; o fogo queima e afugenta os servos por 5 s.
+itemdesc_iron_nails,Iron nails bound to a plank. Combine iron with wood. Equipped: click to scatter them; minions that cross are hurt and slowed.,Pregos de ferro presos a uma tábua. Combine ferro com madeira. Equipado: clique para espalhá-los; servos que os cruzam se ferem e ficam lentos.
+itemdesc_bandage,Clean linen for binding wounds. Restores 40 health. Combine two cloths. Equipped: hold click for 1.2 s to bind yourself.,"Linho limpo para enfaixar ferimentos. Restaura 40 de vida. Combine dois panos. Equipado: segure o clique por 1,2 s para se enfaixar."
 toast_picked,Picked up %s,Pegou %s
 toast_full,Backpack full: item left behind,Mochila cheia: item deixado para trás
 autocraft_title,Prepare the trap,Preparar a armadilha
 autocraft_text,You carry materials you never crafted. Craft %s now?,Você carrega materiais que nunca criou. Criar %s agora?
 autocraft_yes,Craft,Criar
 autocraft_no,Not yet,Ainda não
-hide_hint,"Hold SPACE or SHIFT to hold your breath  -  E: climb out","Segure ESPAÇO ou SHIFT para prender a respiração  -  E: sair"
+hide_hint,Hold SPACE or SHIFT to hold your breath  -  E: climb out,Segure ESPAÇO ou SHIFT para prender a respiração  -  E: sair
+inv_equip,Equip,Equipar
+inv_unequip,Put away,Guardar
+inv_msg_equipped,%s is in your hand. Keys 1-4 or the wheel switch items.,%s está na sua mão. Teclas 1-4 ou a roda trocam de item.
+inv_msg_unequipped,%s put away.,%s guardado.
+inv_msg_trap_item,The Strigoi's end needs this: do not waste it on thralls.,O fim do Strigoi precisa disto: não gaste com os servos.
+inv_in_slot,Hotbar %d,Atalho %d
+inv_uses_left,%d uses left,%d usos restantes
+toast_exhausted,Too tired to fight.,Cansado demais para lutar.
+toast_stake_broke,The stake snaps!,A estaca se parte!
+toast_used_up,%s used up,%s gasto

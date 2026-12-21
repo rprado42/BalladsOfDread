@@ -16,6 +16,7 @@ var card_count: Label
 var card_desc: Label
 var msg_label: Label
 var btn_use: ZButton
+var btn_equip: ZButton
 var btn_combine: ZButton
 var btn_rotate: ZButton
 var recipe_buttons := {}
@@ -29,7 +30,7 @@ var _msg_t := 0.0
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	session = InventorySession.new(ChapterState.grid, ChapterState.vitals)
+	session = InventorySession.new(ChapterState.grid, ChapterState.vitals, ChapterState.hotbar)
 	session.crafted.connect(_on_crafted)
 	session.used.connect(_on_used)
 	session.changed.connect(_refresh)
@@ -136,6 +137,7 @@ func _build_backpack() -> void:
 	acts.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	left.add_child(acts)
 	btn_use = _small_button(acts, &"resume", func() -> void: _on_acted(session.use_selected()))
+	btn_equip = _small_button(acts, &"", func() -> void: _on_acted(session.equip_selected()))
 	btn_combine = _small_button(acts, &"options", func() -> void: _on_acted(session.begin_combine()))
 	btn_rotate = _small_button(acts, &"video", func() -> void: _on_acted(session.rotate()))
 	recipes_heading = Label.new()
@@ -152,7 +154,7 @@ func _build_backpack() -> void:
 			(b.get_theme_stylebox(st) as StyleBoxFlat).content_margin_bottom = 1
 		recipe_buttons[r] = b
 	# focus wiring: grid <-> action buttons (below) and recipe list (right); see _refresh_focus_links
-	for b in [btn_use, btn_combine, btn_rotate]:
+	for b in [btn_use, btn_equip, btn_combine, btn_rotate]:
 		b.focus_neighbor_top = b.get_path_to(grid_view)
 	for r in recipe_buttons:
 		recipe_buttons[r].focus_neighbor_left = recipe_buttons[r].get_path_to(grid_view)
@@ -190,6 +192,7 @@ func retranslate() -> void:
 	frame.tabs.retranslate([tr("inv_tab_backpack"), tr("inv_tab_clues")])
 	btn_use.text = tr("inv_use")
 	btn_combine.text = tr("inv_combine")
+	_refresh_equip_button()
 	btn_rotate.text = tr("inv_rotate")
 	recipes_heading.text = tr("inv_craft")
 	_fill_clues()
@@ -211,7 +214,13 @@ func _refresh() -> void:
 		card_icon.texture = load(path) if ResourceLoader.exists(path) else null
 		card_name.text = tr(ItemDefs.name_key(id))
 		card_kind.text = tr(ItemDefs.kind_key(id))
-		card_count.text = "x%d" % int(e.count) if int(e.count) > 1 else ""
+		var cnt := "x%d" % int(e.count) if int(e.count) > 1 else ""
+		var slot := ChapterState.hotbar.slot_of(id)
+		if slot >= 0:
+			cnt = ("%s   " % cnt if cnt != "" else "") + tr("inv_in_slot") % (slot + 1)
+		if id == &"silver_stake" and ChapterState.hotbar.uses_left(id) >= 0:
+			cnt += ("   " if cnt != "" else "") + tr("inv_uses_left") % ChapterState.hotbar.uses_left(id)
+		card_count.text = cnt
 		card_desc.text = tr(ItemDefs.desc_key(id))
 	var have := session.inv.totals()
 	for r in recipe_buttons:
@@ -234,6 +243,15 @@ func _refresh() -> void:
 	btn_use.disabled = not can_act
 	btn_combine.disabled = not can_act
 	btn_rotate.disabled = e.is_empty()
+	_refresh_equip_button()
+
+## The Equip button: "Equip" / "Unequip" for the selected tool; disabled for materials.
+func _refresh_equip_button() -> void:
+	if btn_equip == null:
+		return
+	var can := not session.is_holding() and session.is_selected_equippable()
+	btn_equip.disabled = not can
+	btn_equip.text = tr("inv_unequip") if can and session.is_selected_equipped() else tr("inv_equip")
 
 func _on_acted(code: StringName) -> void:
 	var text := ""
@@ -249,6 +267,14 @@ func _on_acted(code: StringName) -> void:
 			text = tr("inv_msg_crafted") % tr(ItemDefs.name_key(session.event_arg))
 		&"used":
 			text = tr("inv_msg_used")
+		&"equipped":
+			text = tr("inv_msg_equipped") % tr(ItemDefs.name_key(session.event_arg))
+			if WeaponRules.is_trap_critical(session.event_arg):
+				text += " " + tr("inv_msg_trap_item")
+			ZUI.snd_confirm()
+		&"unequipped":
+			text = tr("inv_msg_unequipped") % tr(ItemDefs.name_key(session.event_arg))
+			ZUI.snd_back()
 		&"combine_start":
 			text = tr("inv_msg_combine")
 			ZUI.snd_move()

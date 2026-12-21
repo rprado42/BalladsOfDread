@@ -15,6 +15,7 @@ var _pause: PauseMenu
 var _opts: OptionsMenu
 var _inv: InventoryScreen
 var _hud: HudBars
+var _combat_hud: CombatHud
 var _flash: HurtFlash
 var _toasts: Toasts
 var _confirm: ZConfirm
@@ -151,6 +152,7 @@ func _on_note_read(n: Note) -> void:
 func _sync_hud() -> void:
 	var menus := _paused or _inv_open or _confirm_open or _opts != null or _journal_open or _reader.visible or _end_root.visible
 	_hud.visible = not menus
+	_combat_hud.visible = not menus
 	_goal_panel.modulate.a = 0.0 if menus else 1.0
 
 func _process(delta: float) -> void:
@@ -184,6 +186,7 @@ func _swap_level(scene_path: String, setup: Callable = Callable()) -> Node:
 	if p != null:
 		GameSettings.apply_to_player(p)
 		p.hurt.connect(_on_player_hurt)
+		_bind_combat(p)
 	Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
 	AudioManager.enter_level(&"crypt" if scene_path == CRYPT_SCENE else &"village")
 	return level
@@ -234,6 +237,23 @@ func _on_autocraft_offered(recipes: Array, crypt: Node) -> void:
 		if is_instance_valid(crypt):
 			crypt.items = ChapterState.crafted_items()
 			crypt.begin_attempt(crypt.items), CONNECT_ONE_SHOT)
+
+## v0.6-B: the combat HUD follows the new player; denied actions and a broken stake become toasts.
+func _bind_combat(p: Player) -> void:
+	_combat_hud.bind(p)
+	p.combat.denied.connect(_on_combat_denied)
+	p.combat.stake_broke.connect(func() -> void: _toasts.push(tr("toast_stake_broke"), Color(1.0, 0.55, 0.45)))
+	p.combat.item_spent.connect(_on_item_spent)
+
+func _on_combat_denied(reason: StringName) -> void:
+	if reason == &"exhausted":
+		_toasts.push(tr("toast_exhausted"), Color(1.0, 0.7, 0.45))
+	elif reason == &"healthy":
+		_toasts.push(tr("inv_msg_healthy"))
+
+func _on_item_spent(id: StringName) -> void:
+	if id != &"silver_stake" and id != &"bandage":
+		_toasts.push(tr("toast_used_up") % tr(ItemDefs.name_key(id)))
 
 func _on_player_hurt(amount: float, _killed: bool) -> void:
 	_flash.hit(amount)
@@ -358,6 +378,8 @@ func _build_ui() -> void:
 	_ui.add_child(_flash)
 	_hud = HudBars.new(ChapterState.vitals)
 	_ui.add_child(_hud)
+	_combat_hud = CombatHud.new(ChapterState.hotbar)
+	_ui.add_child(_combat_hud)
 	_toasts = Toasts.new()
 	_ui.add_child(_toasts)
 	_reader = ReadPanel.new()
