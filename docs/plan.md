@@ -24,7 +24,7 @@
 
 - Jogador morre durante a preparação: reinicia no último checkpoint sem perder pistas já coletadas.
 - Jogador coleta pistas fora de ordem ou todas de uma vez: a dedução continua coerente.
-- Jogador chega à armadilha sem a fraqueza correta: o jogo avisa pelo Sábio e permite voltar, sem travar.
+- Jogador chega à armadilha sem a fraqueza correta: o jogo avisa pelo Bardo e permite voltar, sem travar.
 - Minion perde o jogador de vista e volta à patrulha sem ficar preso em parede.
 - Troca de teclado para gamepad no meio do jogo mantém os controles funcionando.
 
@@ -112,10 +112,10 @@
 - Produces: `TrapSequence.resolve(items: Array[Dictionary]) -> StringName` retornando `win`, `partial` ou `fail`.
 
 - [ ] **Step 1:** Testes: itens efetivos de `silver` e `salt` → `win`; um efetivo → `partial` (a cena dá segunda chance); nenhum → `fail`; itens não efetivos não contam.
-- [ ] **Step 2:** Implementar a sequência de tempo na cripta (atrair, ativar, fechar). Sem fraqueza correta, o Sábio avisa e o jogador pode voltar à vila.
+- [ ] **Step 2:** Implementar a sequência de tempo na cripta (atrair, ativar, fechar). Sem fraqueza correta, o Bardo avisa e o jogador pode voltar à vila.
 - [ ] **Step 3:** GUT PASS. Commit.
 
-### Task 8: Sábio, bardos, menus, save e idiomas
+### Task 8: Bardo narrador, menus, save e idiomas
 
 **Files:** Create `scripts/core/chapter_state.gd`, `scripts/world/narrator.gd`, `scenes/main_menu.tscn`, `locale/strings.csv`, `tests/test_save.gd`
 
@@ -123,7 +123,7 @@
 - Produces: autoload `ChapterState` com `save() -> void`, `load_game() -> bool`, `checkpoint: StringName`.
 
 - [ ] **Step 1:** Testes: salvar e carregar preserva pistas, inventário e checkpoint; arquivo corrompido retorna `false` sem travar.
-- [ ] **Step 2:** Implementar narração por legendas e áudio (abertura do Sábio, fala de dica, canção final dos bardos como gancho do capítulo 2) com chaves em `strings.csv` (EN/PT-BR).
+- [ ] **Step 2:** Implementar narração por legendas e áudio (abertura do Bardo, fala de dica, balada final do Bardo como gancho do capítulo 2) com chaves em `strings.csv` (EN/PT-BR).
 - [ ] **Step 3:** Menu principal, pausa, opções (idioma, volume, controles). GUT PASS. Commit.
 
 ### Task 9: QA e exportação Steam

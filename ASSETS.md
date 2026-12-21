@@ -12,9 +12,10 @@ Audio is listed in section "Audio" below (generated with lostwave; no Kenney aud
 | Kenney UI Pack: Adventure (panels, buttons, bars, icons) | Kenney (Kenney Vleugels) | CC0 1.0 | https://kenney.nl/assets/ui-pack-adventure | Yes (CC0) | No |
 | Font **Alegreya** (variable, `assets/fonts/Alegreya.ttf`): body, UI, subtitles, journal, notes | Juan Pablo del Peral / Huerta Tipografica (The Alegreya Project Authors) | SIL OFL 1.1 (`assets/fonts/OFL-Alegreya.txt`) | https://github.com/google/fonts/tree/main/ofl/alegreya (upstream https://github.com/huertatipografica/Alegreya) | Yes | Keep OFL.txt; do not sell the font alone |
 | Font **Cinzel** (variable, `assets/fonts/Cinzel.ttf`): title / display | Natanael Gama (The Cinzel Project Authors) | SIL OFL 1.1 (`assets/fonts/OFL-Cinzel.txt`) | https://github.com/google/fonts/tree/main/ofl/cinzel (upstream https://github.com/NDISCOVER/Cinzel) | Yes | Keep OFL.txt; do not sell the font alone |
-| Sage portrait `assets/ui/sage_portrait.png`, Sage model, campfire / flame FX | Generated for this project (`scripts/world/sage_model.gd`, `flame_fx.gd`, `tools/render_portrait.gd`) | Project-original | n/a | Yes | No |
+| Bard portrait `assets/ui/bard_portrait.png`, Bard model (feathered cap, patched doublet, travel cloak, lute), campfire / flame FX | Generated for this project (`scripts/world/bard_model.gd`, `flame_fx.gd`, `tools/render_portrait.gd`) | Project-original | n/a | Yes | No |
 | Hand-made props (pickups, puzzle objects, story props, crypt furniture, barrels, torch stand, lantern, thrall minion) and their 64-128 px textures: `scripts/world/prop_mesh.gd`, `prop_textures.gd`, `prop_models.gd`, baked by `tools/build_props.gd` into `assets/models/props/` | Generated for this project | Project-original | n/a | Yes | No |
 | Inventory / item icons `assets/ui/icons/icon_<id>.png` (64x64, rendered from those models by `tools/render_icons.gd`) | Generated for this project | Project-original | n/a | Yes | No |
+| Lute cues `assets/audio/sfx/lute_pluck_1..3.ogg` (single plucked notes D3 / A3 / F3) and `lute_strum.ogg` (D-minor chord), synthesised with numpy Karplus-Strong plucked strings and encoded with ffmpeg/libvorbis: `tools/make_lute_sfx.py` (lostwave has no lute preset) | Generated for this project | Project-original | n/a | Yes | No |
 | Menu sounds `assets/audio/sfx/ui_move|ui_confirm|ui_back|ui_denied.ogg` (synthesised with numpy, encoded with ffmpeg/libvorbis: `tools/make_ui_sfx.py`), bandage icon `assets/ui/icons/icon_bandage.png` (`tools/make_icon_bandage.py`), menu glyphs / frame ornaments (vector drawing in `scripts/ui/zui.gd`, no art files) | Generated for this project | Project-original | n/a | Yes | No |
 | Procedural textures (dirt, cobble, road, thatch, wood, crypt stone, blood) | Generated for this project by `tools/prep_assets.py` | Project-original | n/a | Yes | No |
 | Retro post-process shader `assets/shaders/post_retro.gdshader` | Written for this project | Project-original | n/a | Yes | No |
@@ -91,8 +92,8 @@ Loop flags are set at runtime in `scripts/core/audio_catalog.gd` (loop tracks: m
 
 ## Other content
 
-- The Sage silhouette is a flat 2D polygon drawn in code (`scripts/world/narrator.gd`). No sprite files.
-- All text (Sage lines, clues, hints, the bard song, menus) and its PT-BR translation was written for this project.
+- The Bard is a procedural 3D model (`scripts/world/bard_model.gd`); the subtitle portrait is rendered from it (`tools/render_portrait.gd`). No sprite files.
+- All text (Bard lines, clues, hints, the bard song, menus) and its PT-BR translation was written for this project.
 
 ## Still needed before a paid release
 Final bespoke creature/character models (the minions and the strigoi are still primitives), creature voices (current creature sounds are synthetic placeholders), and a Steam capsule art set.

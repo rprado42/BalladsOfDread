@@ -12,7 +12,7 @@ Fãs de terror indie curto e atmosférico. Cada capítulo vende como episódio f
 - Piloto jogável de ~30 min: vila, 1 criatura, minions, 3 puzzles, armadilha final.
 - Tensão por fuga, esconderijo e investigação, sem combate.
 - Dedução com consequência: as pistas decidem o que o jogador pode criar e se a armadilha funciona.
-- Moldura narrativa: o Sábio (silhueta de velho mago) narra; ao vencer, bardos cantam a aventura, e a canção serve de gancho para o próximo capítulo.
+- Moldura narrativa: o Bardo (menestrel viajante de meia-idade, com chapéu de pena, capa de viagem e alaúde) narra a lenda junto à fogueira, em voz de contador de histórias, com notas de alaúde entre as falas; ao vencer, ele mesmo encerra com a balada, que serve de gancho para o próximo capítulo.
 
 ## Não-objetivos
 - Combate direto, mundo aberto, multiplayer, sistema de alquimia complexo.
