@@ -23,6 +23,11 @@ func reset() -> void:
 	phase = &"idle"
 	_t = 0.0
 
+## Holds the minion back for `seconds` (after a shove): no new windup until it runs out.
+func delay(seconds: float) -> void:
+	phase = &"cooldown"
+	_t = seconds
+
 ## `distance` = horizontal distance to the target, `can_hit` = chasing and the target is hittable (not hidden).
 func tick(delta: float, distance: float, can_hit: bool) -> StringName:
 	match phase:

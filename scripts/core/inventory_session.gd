@@ -4,14 +4,17 @@ extends RefCounted
 ## keyboard / gamepad: the cursor is a grid cell; `confirm()` (Enter, A, mouse press) picks an item up or
 ## drops the held one; `cancel()` puts it back. No nodes, fully testable. Results are event codes:
 ##   &"picked" &"placed" &"merged" &"crafted" &"blocked" &"none" &"used" &"full_health" &"unusable" &"full"
+##   &"equipped" &"unequipped" (v0.6-B: the hotbar, see Hotbar)
 ## `event_arg` holds the recipe / item id of the last `crafted` / `used` event.
 
 signal changed
 signal crafted(recipe: StringName)
 signal used(id: StringName, healed: float)
+signal equipped(id: StringName, on: bool)
 
 var inv: GridInventory
 var vitals: Vitals
+var hotbar: Hotbar
 var cx := 0
 var cy := 0
 var held: Dictionary = {}       # {id, count, rot, from_x, from_y, from_rot, off: Vector2i}
@@ -19,9 +22,10 @@ var combine_from := -1          # index of the item waiting for a partner ("Comb
 var event: StringName = &""
 var event_arg: StringName = &""
 
-func _init(p_inv: GridInventory, p_vitals: Vitals = null) -> void:
+func _init(p_inv: GridInventory, p_vitals: Vitals = null, p_hotbar: Hotbar = null) -> void:
 	inv = p_inv
 	vitals = p_vitals
+	hotbar = p_hotbar
 
 func is_holding() -> bool:
 	return not held.is_empty()
@@ -132,7 +136,7 @@ func rotate() -> StringName:
 		return _done(&"none")
 	return _done(&"rotated" if inv.rotate_at(i) else &"blocked")
 
-## "Use": bandage heals; materials start Combine mode instead.
+## "Use": bandage heals; crafted tools go to the hotbar (equip); materials start Combine mode instead.
 func use_selected() -> StringName:
 	var i := selected_index()
 	if i < 0 or not held.is_empty():
@@ -143,12 +147,41 @@ func use_selected() -> StringName:
 			return _done(&"full_health")
 		var healed := vitals.heal(Vitals.BANDAGE_HEAL)
 		inv.remove_item(&"bandage", 1)
+		if hotbar != null:
+			hotbar.sync(inv)  # the last bandage may have been in a quick slot
 		used.emit(id, healed)
 		return _done(&"used", id)
 	if ItemDefs.kind_of(id) == &"material":
 		combine_from = i
 		return _done(&"combine_start")
+	if WeaponRules.is_equippable(id):
+		return equip_selected()
 	return _done(&"unusable")
+
+## "Equip" (button / key / double-click): puts the selected item in the hotbar and selects it; on the item that is
+## already in hand it puts it away again.
+func equip_selected() -> StringName:
+	var i := selected_index()
+	if i < 0 or not held.is_empty():
+		return _done(&"none")
+	var id: StringName = inv.entries[i].id
+	if hotbar == null or not WeaponRules.is_equippable(id):
+		return _done(&"unusable")
+	if hotbar.is_equipped(id):
+		hotbar.unequip(id)
+		equipped.emit(id, false)
+		return _done(&"unequipped", id)
+	hotbar.equip(id, inv)
+	equipped.emit(id, true)
+	return _done(&"equipped", id)
+
+func is_selected_equippable() -> bool:
+	var e := selected()
+	return not e.is_empty() and hotbar != null and WeaponRules.is_equippable(e.id)
+
+func is_selected_equipped() -> bool:
+	var e := selected()
+	return not e.is_empty() and hotbar != null and hotbar.is_equipped(e.id)
 
 ## Enter Combine mode for the item under the cursor.
 func begin_combine() -> StringName:

@@ -10,6 +10,7 @@ var registry := ClueRegistry.new()
 var journal := Journal.new()
 var grid := GridInventory.new()  # the backpack (materials, crafted items, bandages)
 var vitals := Vitals.new()  # health persists (saved); stamina does not
+var hotbar := Hotbar.new()  # v0.6-B: 4 quick slots referencing backpack items (equipped item = the selected slot); saved
 ## Legacy flat view {id: count} of the backpack. Assigning rebuilds the grid (tests / old saves).
 var inventory: Dictionary:
 	get: return grid.totals()
@@ -34,6 +35,7 @@ func reset() -> void:
 	_wire()
 	grid = GridInventory.new()
 	vitals.reset_full()  # same object: Player / HUD keep their reference
+	hotbar.clear()  # idem
 	crafted = []
 	checkpoint = DEFAULT_CHECKPOINT
 	collected = []
@@ -46,6 +48,14 @@ func _fill_grid(totals: Dictionary) -> void:
 	grid = GridInventory.new()
 	for k in totals:
 		grid.add(StringName(k), int(totals[k]))
+
+## Equips a backpack item (hotbar + selected). Returns the slot or -1.
+func equip(id: StringName) -> int:
+	return hotbar.equip(id, grid)
+
+## Uses up one copy of an item (thrown / poured / bandaged / broken): backpack and hotbar stay consistent.
+func consume_item(id: StringName) -> bool:
+	return hotbar.consume(id, grid)
 
 ## Called whenever a recipe was crafted (inventory screen, altar fallback): history + journal.
 func note_crafted(recipe: StringName) -> void:
@@ -109,6 +119,7 @@ func save() -> void:
 		"inventory": inventory,
 		"grid": grid.to_dict(),
 		"health": vitals.to_dict().health,
+		"hotbar": hotbar.to_dict(),
 		"crafted": crafted.map(func(r): return str(r)),
 		"checkpoint": str(checkpoint),
 		"collected": collected.map(func(r): return str(r)),
@@ -191,6 +202,10 @@ func load_game() -> bool:
 		for r in cr:
 			grid.add(r, 1)
 	vitals.from_dict(new_vitals.to_dict())
+	hotbar.clear()
+	if d.has("hotbar"):
+		hotbar.from_dict(d.hotbar)  # tolerant: bad data leaves the hotbar empty
+	hotbar.sync(grid)  # a slot whose item is not in the backpack (old / edited save) empties
 	crafted = cr
 	collected = col
 	checkpoint = StringName(d.checkpoint) if d.checkpoint != "" else DEFAULT_CHECKPOINT

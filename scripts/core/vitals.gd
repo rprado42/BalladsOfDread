@@ -59,6 +59,19 @@ func tick(delta: float, wants_sprint: bool) -> bool:
 		exhausted = false
 	return false
 
+## Spends stamina on an action (strike, shove). False (nothing spent) when exhausted or not enough is left.
+## Regeneration restarts after REGEN_DELAY; hitting zero exhausts, exactly like a sprint.
+func spend(n: float) -> bool:
+	if is_dead() or exhausted or stamina < n or n <= 0.0:
+		return n <= 0.0 and not is_dead()
+	stamina = maxf(0.0, stamina - n)
+	_since_sprint = 0.0
+	if stamina <= 0.0:
+		exhausted = true
+		sprinting = false
+		exhausted_started.emit()
+	return true
+
 ## Returns the damage actually applied. Emits `died` when health reaches zero.
 func damage(n: float) -> float:
 	if n <= 0.0 or is_dead():
