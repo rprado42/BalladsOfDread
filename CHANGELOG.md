@@ -1,5 +1,11 @@
 # Changelog
 
+## v0.5-A: Strigoi thralls, the Strigoi, hiding fixed
+- **Thralls redesigned** as articulated low-poly folklore strigoi/moroi (ashen skin with dark veins, sunken glowing eyes, cracked lips, fangs, torn peasant clothes, bare clawed feet). Three village-role variants (farmer, miller, acolyte) plus per-instance scale/tint; separate head / jaw / limbs (`CreatureModels`, `CreatureRig`), 64-256 px procedural textures (`CreatureTextures`). Procedural animation `CreatureAnim`: idle sway, shambling walk, run, search (head turns, sniffing), inspect, windup, strike, stagger, flinch, plus the unnatural head tilt that snaps every few seconds. 3D voice (growl / hiss / screech / whisper, new `minion_growl`, `minion_hiss`).
+- **The Strigoi** boss model (decayed nobleman's coat, lace, ragged cloak, long nails, fangs, red eyes) appears in the crypt during the trap (lure, activate, close).
+- **Hiding**: E locks the player INSIDE (no movement, no collision, snapped into the spot, limited look arc, slat/vignette overlay, muffled audio, heartbeat, hold Space/Shift to hold breath). Only E / click leaves. Hidden player is never a chase target; minions that saw the climb (<= 6 m) inspect the spot and may find the player (breathing: 1.5 s; holding: 6 s); everyone else searches the last-seen area and gives up. All numbers in `HideRules`; tests in `tests/test_v05_hiding.gd`.
+- Tools: `tools/shot_creatures.gd`, `build_props.gd -- only=<prefix>`.
+
 ## v0.4 (version string 0.4.0): vitals, Zelda-style menus, backpack
 Part 2 (gameplay / UI):
 - **Health and stamina HUD** (bottom-left, dark parchment + gold, heart / bolt glyphs, ghost bar for recent loss; stamina bar fades while full, greys out when exhausted; health throbs when low). Rules are in the pure `Vitals` class (`scripts/core/vitals.gd`, every number in one documented const block): stamina drains 22/s while sprinting (hold Shift + moving; gamepad: L3 click or LT; Accessibility option "toggle sprint"), regenerates 18/s after a 1 s delay, hitting 0 locks sprinting until 30 (out-of-breath whisper cue), sprint speed x1.7 and sprint footsteps are louder (NoiseEmitter 0.8 vs 0.35 walking, `FootstepTimer`).
