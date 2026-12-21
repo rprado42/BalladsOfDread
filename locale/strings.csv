@@ -97,3 +97,37 @@ ui_close,Close,Fechar
 opt_text_size,Text size,Tamanho do texto
 opt_text_normal,Normal,Normal
 opt_text_large,Large,Grande
+item_silver,Silver,Prata
+item_salt,Salt,Sal
+item_iron,Iron,Ferro
+item_oil,Oil,Óleo
+item_wood,Wood,Madeira
+item_cloth,Cloth,Pano
+name_clue_silver_pistol_mark,the silver-scarred stones,as pedras marcadas de prata
+prompt_pickup,Pick up %s,Pegar %s
+prompt_examine,Examine %s,Examinar %s
+prompt_read,Read note,Ler anotação
+prompt_lever,Pull lever,Puxar alavanca
+prompt_hide,Hide,Esconder-se
+prompt_leave_hide,Leave hiding place,Sair do esconderijo
+prompt_enter_crypt,Open the crypt gate,Abrir o portão da cripta
+prompt_crypt_begin,Lay out your tools,Dispor suas ferramentas
+prompt_crypt_lure,Ring the bell,Tocar o sino
+prompt_crypt_activate,Touch the sigil,Tocar o sigilo
+prompt_crypt_close,Work the winch,Girar o guincho
+prompt_crypt_exit,Leave the crypt,Sair da cripta
+prompt_note_door,Examine the table,Examinar a mesa
+prompt_note_cloth,Examine the wool strip,Examinar a tira de lã
+prompt_note_toy,Examine the wooden horse,Examinar o cavalinho de madeira
+prompt_note_scratch,Read the scratches,Ler os riscos
+prompt_note_ledger,Read the ledger,Ler o livro-registro
+prompt_note_tally,Read the tally marks,Ler as marcas de giz
+prompt_step_cask_wine,Turn the wine cask,Girar o barril de vinho
+prompt_step_cask_ale,Turn the ale cask,Girar o barril de cerveja
+prompt_step_cask_oil,Turn the oil cask,Girar o barril de óleo
+prompt_step_bell_small,Ring the small bell,Tocar o sino pequeno
+prompt_step_bell_great,Ring the great bell,Tocar o sino grande
+prompt_step_bell_cracked,Ring the cracked bell,Tocar o sino rachado
+prompt_step_gear_iron,Engage the iron gear,Engatar a engrenagem de ferro
+prompt_step_gear_wood,Engage the wooden gear,Engatar a engrenagem de madeira
+prompt_step_gear_stone,Engage the stone gear,Engatar a engrenagem de pedra

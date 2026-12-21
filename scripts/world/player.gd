@@ -14,6 +14,7 @@ const CROUCH_HEIGHT := 0.9
 const GRAVITY := 9.8
 
 var hidden := false  # set by HidingSpot
+var sensor: InteractionSensor  # focus target + glow (see InteractionSensor)
 var input_device: StringName = &"keyboard"
 var _pitch := 0.0
 var _crouching := false
@@ -29,6 +30,9 @@ var _noise := NoiseEmitter.new()
 func _ready() -> void:
 	add_to_group("player")
 	add_child(_noise)
+	sensor = InteractionSensor.new()
+	sensor.name = "InteractionSensor"
+	add_child(sensor)
 	ray.target_position = Vector3(0, 0, -interact_distance)
 	head.position.y = STAND_HEIGHT
 	_flicker_t = randf() * 10.0
@@ -60,6 +64,9 @@ func _look(delta: Vector2) -> void:
 	head.rotation.x = _pitch
 
 func _interact() -> void:
+	if sensor != null and sensor.target != null:
+		interacted.emit(sensor.target)  # what the HUD prompt shows is what E activates
+		return
 	ray.force_raycast_update()
 	if ray.is_colliding():
 		interacted.emit(ray.get_collider())

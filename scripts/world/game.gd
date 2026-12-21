@@ -26,6 +26,7 @@ var _goal_panel: PanelContainer
 var _reader: ReadPanel
 var _idle := IdleHint.new()
 var _journal_open := false
+var _prompt: InteractPrompt
 
 func _ready() -> void:
 	GameSettings.load_settings()
@@ -56,6 +57,18 @@ func _refresh_goal() -> void:
 	_goal_label.add_theme_font_size_override("font_size", GameSettings.font_px(GOAL_PX))
 	_goal_panel.visible = o != &""
 	_goal_panel.reset_size()
+
+## The interaction prompt follows the player's focus target (hidden while paused, reading or ending).
+func _update_prompt() -> void:
+	var text := ""
+	var key := "E"
+	if not (_ending or _paused or _journal_open or _reader.visible or _end_root.visible) and is_instance_valid(level):
+		var p := level.get_node_or_null("Player") as Player
+		if p != null and p.sensor != null:
+			text = InteractInfo.text_for(p.sensor.target, tr)
+			if p.input_device == &"gamepad":
+				key = "A"
+	_prompt.set_prompt(text, key)
 
 func _journal_text() -> String:
 	var j := ChapterState.journal
@@ -93,6 +106,7 @@ func _on_note_read(n: Note) -> void:
 	_open_reader("", tr(n.text_key()), tr("note_close"))
 
 func _process(delta: float) -> void:
+	_update_prompt()
 	if _ending or _paused or not is_instance_valid(level):
 		return
 	var g := level.get_node_or_null("Guidance") as Guidance
@@ -242,6 +256,8 @@ func _build_ui() -> void:
 	_goal_label.add_theme_constant_override("outline_size", 6)
 	_goal_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_goal_panel.add_child(_goal_label)
+	_prompt = InteractPrompt.new()
+	_ui.add_child(_prompt)
 	_reader = ReadPanel.new()
 	_reader.closed.connect(_on_reader_closed)
 	_ui.add_child(_reader)
