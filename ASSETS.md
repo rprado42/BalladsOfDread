@@ -10,7 +10,9 @@ Audio is listed in section "Audio" below (generated with lostwave; no Kenney aud
 |-------|--------|---------|------------|----------------|-----------------|
 | Medieval Village MegaKit (free version), 24 models + 7 base-colour textures | Quaternius | CC0 1.0 | https://quaternius.com (itch.io: https://quaternius.itch.io/medieval-village-megakit; glTF mirror used: https://github.com/J-Ponzo/gltf-medieval-village-megakit, license file `LICENSE` in that repo) | Yes (CC0) | No (credited anyway in the title screen and here) |
 | Kenney UI Pack: Adventure (panels, buttons, bars, icons) | Kenney (Kenney Vleugels) | CC0 1.0 | https://kenney.nl/assets/ui-pack-adventure | Yes (CC0) | No |
-| Kenney Fonts: Kenney Pixel High, Kenney Pixel Blocks | Kenney (Kenney Vleugels) | CC0 1.0 | https://kenney.nl/assets/kenney-fonts | Yes (CC0) | No |
+| Font **Alegreya** (variable, `assets/fonts/Alegreya.ttf`): body, UI, subtitles, journal, notes | Juan Pablo del Peral / Huerta Tipografica (The Alegreya Project Authors) | SIL OFL 1.1 (`assets/fonts/OFL-Alegreya.txt`) | https://github.com/google/fonts/tree/main/ofl/alegreya (upstream https://github.com/huertatipografica/Alegreya) | Yes | Keep OFL.txt; do not sell the font alone |
+| Font **Cinzel** (variable, `assets/fonts/Cinzel.ttf`): title / display | Natanael Gama (The Cinzel Project Authors) | SIL OFL 1.1 (`assets/fonts/OFL-Cinzel.txt`) | https://github.com/google/fonts/tree/main/ofl/cinzel (upstream https://github.com/NDISCOVER/Cinzel) | Yes | Keep OFL.txt; do not sell the font alone |
+| Sage portrait `assets/ui/sage_portrait.png`, Sage model, campfire / flame FX | Generated for this project (`scripts/world/sage_model.gd`, `flame_fx.gd`, `tools/render_portrait.gd`) | Project-original | n/a | Yes | No |
 | Procedural textures (dirt, cobble, road, thatch, wood, crypt stone, blood) | Generated for this project by `tools/prep_assets.py` | Project-original | n/a | Yes | No |
 | Retro post-process shader `assets/shaders/post_retro.gdshader` | Written for this project | Project-original | n/a | Yes | No |
 | GUT test framework (`addons/gut`, excluded from exports) | Tom "Butch" Wesley | MIT | https://github.com/bitwes/Gut | Yes | Keep license file |
@@ -56,14 +58,19 @@ Models used (each `<name>.gltf` + `<name>.bin`):
 
 Textures used (256 px base colour, shared by the models): `T_Brick_BaseColor.png`, `T_MetalOrnaments_BaseColor.png`, `T_Plaster_BaseColor.png`, `T_RockTrim_BaseColor.png`, `T_RoundTiles_BaseColor.png`, `T_UnevenBrick_BaseColor.png`, `T_WoodTrim_BaseColor.png`
 
-## 2. Kenney UI + fonts (CC0)
+## 2. Kenney UI (CC0) and fonts (OFL)
 
-Author: Kenney. License: CC0 1.0. Source: https://kenney.nl (UI Pack - Adventure, Kenney Fonts).
+Author: Kenney. License: CC0 1.0. Source: https://kenney.nl (UI Pack - Adventure).
 Used to build `assets/ui/theme.tres` (via `tools/build_theme.gd`), applied project-wide as the default theme.
 
 UI files used (`assets/ui/kenney/`): `arrowBeige_left.png`, `arrowBeige_left.png.import`, `arrowBeige_right.png`, `arrowBeige_right.png.import`, `barBack_horizontalLeft.png`, `barBack_horizontalLeft.png.import`, `barBack_horizontalMid.png`, `barBack_horizontalMid.png.import`, `barBack_horizontalRight.png`, `barBack_horizontalRight.png.import`, `barRed_horizontalLeft.png`, `barRed_horizontalLeft.png.import`, `barRed_horizontalMid.png`, `barRed_horizontalMid.png.import`, `barRed_horizontalRight.png`, `barRed_horizontalRight.png.import`, `buttonLong_beige.png`, `buttonLong_beige.png.import`, `buttonLong_beige_pressed.png`, `buttonLong_beige_pressed.png.import`, `buttonLong_brown.png`, `buttonLong_brown.png.import`, `buttonLong_brown_pressed.png`, `buttonLong_brown_pressed.png.import`, `buttonSquare_brown.png`, `buttonSquare_brown.png.import`, `buttonSquare_brown_pressed.png`, `buttonSquare_brown_pressed.png.import`, `cursorSword_silver.png`, `cursorSword_silver.png.import`, `iconCheck_beige.png`, `iconCheck_beige.png.import`, `iconCircle_beige.png`, `iconCircle_beige.png.import`, `iconCross_beige.png`, `iconCross_beige.png.import`, `panelInset_beige.png`, `panelInset_beige.png.import`, `panelInset_brown.png`, `panelInset_brown.png.import`, `panel_beige.png`, `panel_beige.png.import`, `panel_brown.png`, `panel_brown.png.import`
 
-Fonts used (`assets/fonts/`): `kenpixel_high.ttf` (body text; includes the accents PT-BR needs), `kenpixel_blocks.ttf` (title).
+The Kenney pixel fonts were removed in v0.3 (hard to read).
+
+### Fonts (v0.3), both SIL Open Font License 1.1, full PT-BR accent coverage
+- `assets/fonts/Alegreya.ttf` (+ `OFL-Alegreya.txt`): Alegreya, Juan Pablo del Peral / Huerta Tipografica. Source: https://github.com/google/fonts/tree/main/ofl/alegreya . Body, UI, subtitles, journal and notes (regular and wght 700 via FontVariation).
+- `assets/fonts/Cinzel.ttf` (+ `OFL-Cinzel.txt`): Cinzel, Natanael Gama. Source: https://github.com/google/fonts/tree/main/ofl/cinzel . Game title (wght 700).
+The OFL permits bundling and commercial use; the fonts may not be sold on their own and the licence text must travel with them (kept in `assets/fonts/`).
 
 ## 3. Procedural textures (project-original)
 

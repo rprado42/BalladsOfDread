@@ -11,6 +11,10 @@ static var music_volume := 1.0
 static var sfx_volume := 1.0  # also drives the Ambience bus
 static var mouse_sensitivity := 0.0025
 static var stick_sensitivity := 2.5
+## Text size option: 0 = Normal, 1 = Large.
+const TEXT_SCALES: Array[float] = [1.0, 1.25]
+static var text_size := 0
+static var _theme_base := {}  # "Type/name" -> base font size, captured once from the project theme
 
 static func load_settings() -> void:
 	var cfg := ConfigFile.new()
@@ -23,6 +27,7 @@ static func load_settings() -> void:
 	volume = clampf(float(cfg.get_value("game", "volume", volume)), 0.0, 1.0)
 	music_volume = clampf(float(cfg.get_value("game", "music_volume", music_volume)), 0.0, 1.0)
 	sfx_volume = clampf(float(cfg.get_value("game", "sfx_volume", sfx_volume)), 0.0, 1.0)
+	text_size = clampi(int(cfg.get_value("game", "text_size", text_size)), 0, TEXT_SCALES.size() - 1)
 	mouse_sensitivity = clampf(float(cfg.get_value("controls", "mouse", mouse_sensitivity)), 0.0005, 0.01)
 	stick_sensitivity = clampf(float(cfg.get_value("controls", "stick", stick_sensitivity)), 0.5, 6.0)
 
@@ -32,6 +37,7 @@ static func save_settings() -> void:
 	cfg.set_value("game", "volume", volume)
 	cfg.set_value("game", "music_volume", music_volume)
 	cfg.set_value("game", "sfx_volume", sfx_volume)
+	cfg.set_value("game", "text_size", text_size)
 	cfg.set_value("controls", "mouse", mouse_sensitivity)
 	cfg.set_value("controls", "stick", stick_sensitivity)
 	cfg.save(path)
@@ -41,6 +47,32 @@ static func apply() -> void:
 		locale = _default_locale()
 	TranslationServer.set_locale(locale)
 	AudioBuses.apply(volume, music_volume, sfx_volume)
+	apply_text_size()
+
+static func text_scale() -> float:
+	return TEXT_SCALES[clampi(text_size, 0, TEXT_SCALES.size() - 1)]
+
+## Pixel size for hand-sized UI text (base value at Normal) honouring the Text size option.
+static func font_px(base: int) -> int:
+	return roundi(base * text_scale())
+
+## Rescales every font size of the project theme from its captured Normal values.
+static func apply_text_size() -> void:
+	var t := ThemeDB.get_project_theme()
+	if t == null:
+		return
+	if _theme_base.is_empty():
+		_theme_base["_default"] = t.default_font_size
+		for ty in t.get_font_size_type_list():
+			for n in t.get_font_size_list(ty):
+				_theme_base["%s/%s" % [ty, n]] = t.get_font_size(n, ty)
+	var k := text_scale()
+	t.default_font_size = roundi(_theme_base["_default"] * k)
+	for key in _theme_base:
+		if key == "_default":
+			continue
+		var parts: PackedStringArray = key.split("/")
+		t.set_font_size(parts[1], parts[0], roundi(_theme_base[key] * k))
 
 static func apply_to_player(p: Player) -> void:
 	p.mouse_sensitivity = mouse_sensitivity

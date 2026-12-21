@@ -39,7 +39,7 @@ func test_every_kit_model_is_registered_in_assets_md() -> void:
 			count += 1
 			assert_true(md.contains(f.get_basename()), "%s missing from ASSETS.md" % f)
 	assert_gt(count, 10)
-	for k in ["Quaternius", "Kenney", "CC0", "kenpixel_high", "https://quaternius.com"]:
+	for k in ["Quaternius", "Kenney", "CC0", "Alegreya", "Cinzel", "OFL", "https://quaternius.com"]:
 		assert_true(md.contains(k), k)
 
 func test_village_dressed_with_kit_models_and_light() -> void:
