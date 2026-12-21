@@ -1,6 +1,6 @@
 class_name Narrator
 extends Control
-## The Sage: a hooded silhouette plus subtitles. Lines are translation keys;
+## The Sage: a portrait plus subtitles on a dark plate. Lines are translation keys;
 ## timing is driven by advance(delta) so it can be tested without a window.
 
 signal line_started(key: StringName)
@@ -11,6 +11,8 @@ const ENDING_KEYS: Array[StringName] = [&"ending_1", &"ending_2"]
 ## Final bard song: also the hook for chapter 2 (the drifting lantern on the river).
 const SONG_KEYS: Array[StringName] = [&"song_title", &"song_1", &"song_2", &"song_3", &"song_4", &"song_5", &"song_6", &"song_7", &"song_8"]
 const MAX_QUEUE := 4
+const SUBTITLE_PX := 30
+const PORTRAIT := "res://assets/ui/sage_portrait.png"
 
 var current_key: StringName = &""
 var queue: Array[StringName] = []
@@ -20,51 +22,49 @@ var _panel: Control
 
 func _ready() -> void:
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
-	set_anchors_preset(Control.PRESET_FULL_RECT)
-	_panel = Control.new()
-	_panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_panel.set_anchors_preset(Control.PRESET_FULL_RECT)
-	add_child(_panel)
-	var shade := ColorRect.new()
-	shade.color = Color(0, 0, 0, 0.55)
-	shade.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	shade.anchor_left = 0.0
-	shade.anchor_right = 1.0
-	shade.anchor_top = 1.0
-	shade.anchor_bottom = 1.0
-	shade.offset_top = -120
-	_panel.add_child(shade)
-	# Hooded silhouette (flat polygon, no art assets).
-	var sil := Polygon2D.new()
-	sil.color = Color(0.02, 0.02, 0.03, 0.95)
-	sil.polygon = PackedVector2Array([
-		Vector2(0, 0), Vector2(18, -30), Vector2(14, -62), Vector2(28, -86), Vector2(44, -96), Vector2(60, -86),
-		Vector2(74, -62), Vector2(70, -30), Vector2(88, 0)])
-	sil.position = Vector2(24, 0)
-	var sil_anchor := Control.new()
-	sil_anchor.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	sil_anchor.anchor_top = 1.0
-	sil_anchor.anchor_bottom = 1.0
-	sil_anchor.add_child(sil)
-	_panel.add_child(sil_anchor)
-	var eyes := Polygon2D.new()
-	eyes.color = Color(0.9, 0.75, 0.3)
-	eyes.polygon = PackedVector2Array([Vector2(38, -78), Vector2(44, -80), Vector2(44, -76), Vector2(38, -75)])
-	sil.add_child(eyes)
+	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	# Dark semi-opaque plate at the bottom: Sage portrait + large outlined subtitle text.
+	var plate := PanelContainer.new()
+	plate.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	plate.anchor_left = 0.04
+	plate.anchor_right = 0.96
+	plate.anchor_top = 1.0
+	plate.anchor_bottom = 1.0
+	plate.offset_top = -170
+	plate.offset_bottom = -18
+	plate.grow_vertical = Control.GROW_DIRECTION_BEGIN
+	plate.add_theme_stylebox_override("panel", Intro.subtitle_box())
+	_panel = plate
+	add_child(plate)
+	var row := HBoxContainer.new()
+	row.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	row.add_theme_constant_override("separation", 20)
+	plate.add_child(row)
+	var portrait := TextureRect.new()
+	portrait.name = "Portrait"
+	portrait.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	portrait.texture = load(PORTRAIT)
+	portrait.custom_minimum_size = Vector2(120, 150)
+	portrait.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	portrait.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	row.add_child(portrait)
 	_label = Label.new()
+	_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
 	_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	_label.anchor_left = 0.0
-	_label.anchor_right = 1.0
-	_label.anchor_top = 1.0
-	_label.anchor_bottom = 1.0
-	_label.offset_left = 150
-	_label.offset_right = -40
-	_label.offset_top = -110
-	_label.offset_bottom = -10
-	_panel.add_child(_label)
+	_label.add_theme_color_override("font_color", Color(1.0, 0.97, 0.88))
+	_label.add_theme_color_override("font_outline_color", Color(0, 0, 0, 1))
+	_label.add_theme_constant_override("outline_size", 8)
+	row.add_child(_label)
+	_apply_text_size()
 	_panel.visible = false
+
+## Subtitle size follows the Text size option (>= 28 px at 720p on Normal).
+func _apply_text_size() -> void:
+	if _label != null:
+		_label.add_theme_font_size_override("font_size", GameSettings.font_px(SUBTITLE_PX))
 
 func is_active() -> bool:
 	return current_key != &"" or not queue.is_empty()
@@ -122,6 +122,7 @@ func _next() -> void:
 		text = "~ %s ~" % text
 	_remaining = duration_for(text)
 	if _label != null:
+		_apply_text_size()
 		_label.text = text
 		_panel.visible = true
 	line_started.emit(current_key)

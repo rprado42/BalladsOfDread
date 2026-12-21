@@ -8,6 +8,7 @@ signal closed
 var _title: Label
 var _body: RichTextLabel
 var _footer: Label
+var _close_btn: Button
 
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
@@ -29,7 +30,7 @@ func _ready() -> void:
 	panel.add_child(box)
 	_title = Label.new()
 	_title.theme_type_variation = &"ParchmentLabel"
-	_title.add_theme_font_size_override("font_size", 30)
+	_title.add_theme_font_size_override("font_size", GameSettings.font_px(34))
 	_title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	box.add_child(_title)
 	_body = RichTextLabel.new()
@@ -37,19 +38,29 @@ func _ready() -> void:
 	_body.fit_content = true
 	_body.scroll_active = false
 	_body.custom_minimum_size = Vector2(640, 0)
-	_body.add_theme_color_override("default_color", Color(0.22, 0.14, 0.07))
+	_body.add_theme_color_override("default_color", Color(0.12, 0.07, 0.03))
 	box.add_child(_body)
 	_footer = Label.new()
 	_footer.theme_type_variation = &"ParchmentLabel"
-	_footer.modulate.a = 0.7
+	_footer.modulate.a = 0.8
 	_footer.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	box.add_child(_footer)
+	_close_btn = Button.new()
+	_close_btn.name = "CloseButton"
+	_close_btn.text = tr("ui_close")
+	_close_btn.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	_close_btn.pressed.connect(close)
+	box.add_child(_close_btn)
 
 func open_text(title: String, body: String, footer: String) -> void:
 	_title.text = title
+	_title.add_theme_font_size_override("font_size", GameSettings.font_px(34))
+	_body.add_theme_font_size_override("normal_font_size", GameSettings.font_px(26))
+	_close_btn.text = tr("ui_close")
 	_body.text = body
 	_footer.text = footer
 	visible = true
+	_close_btn.grab_focus()
 
 func body_text() -> String:
 	return _body.text

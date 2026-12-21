@@ -4,6 +4,7 @@ extends Node
 
 const VILLAGE_SCENE := "res://scenes/village.tscn"
 const CRYPT_SCENE := "res://scenes/crypt.tscn"
+const GOAL_PX := 24
 const MENU_SCENE := "res://scenes/main_menu.tscn"
 
 var level: Node
@@ -21,6 +22,7 @@ var _end_btn: Button
 var _paused := false
 var _ending := false
 var _goal_label: Label
+var _goal_panel: PanelContainer
 var _reader: ReadPanel
 var _idle := IdleHint.new()
 var _journal_open := false
@@ -51,6 +53,9 @@ func _wake_up() -> void:
 func _refresh_goal() -> void:
 	var o := ChapterState.journal.current_objective()
 	_goal_label.text = "" if o == &"" else tr(Journal.objective_key(o))
+	_goal_label.add_theme_font_size_override("font_size", GameSettings.font_px(GOAL_PX))
+	_goal_panel.visible = o != &""
+	_goal_panel.reset_size()
 
 func _journal_text() -> String:
 	var j := ChapterState.journal
@@ -220,15 +225,23 @@ func _build_ui() -> void:
 	add_child(_ui)
 	narrator = Narrator.new()
 	_ui.add_child(narrator)
+	_goal_panel = PanelContainer.new()  # HUD objective on a dark semi-opaque plate
+	_goal_panel.position = Vector2(16, 14)
+	_goal_panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var gsb := Intro.subtitle_box()
+	gsb.content_margin_top = 8
+	gsb.content_margin_bottom = 8
+	gsb.content_margin_left = 16
+	gsb.content_margin_right = 16
+	_goal_panel.add_theme_stylebox_override("panel", gsb)
+	_ui.add_child(_goal_panel)
 	_goal_label = Label.new()
-	_goal_label.position = Vector2(20, 16)
-	_goal_label.add_theme_font_size_override("font_size", 18)
-	_goal_label.add_theme_color_override("font_color", Color(0.92, 0.88, 0.75, 0.85))
-	_goal_label.add_theme_color_override("font_shadow_color", Color(0, 0, 0, 0.9))
-	_goal_label.add_theme_constant_override("shadow_offset_x", 1)
-	_goal_label.add_theme_constant_override("shadow_offset_y", 1)
+	_goal_label.add_theme_font_size_override("font_size", GameSettings.font_px(GOAL_PX))
+	_goal_label.add_theme_color_override("font_color", Color(1.0, 0.96, 0.84))
+	_goal_label.add_theme_color_override("font_outline_color", Color(0, 0, 0, 1))
+	_goal_label.add_theme_constant_override("outline_size", 6)
 	_goal_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_ui.add_child(_goal_label)
+	_goal_panel.add_child(_goal_label)
 	_reader = ReadPanel.new()
 	_reader.closed.connect(_on_reader_closed)
 	_ui.add_child(_reader)

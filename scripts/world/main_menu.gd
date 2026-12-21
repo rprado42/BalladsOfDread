@@ -4,6 +4,7 @@ extends Control
 const GAME_SCENE := "res://scenes/game.tscn"
 const INTRO_SCENE := "res://scenes/intro.tscn"
 
+const VERSION := "v0.3"
 const BACKDROP := preload("res://scenes/menu_backdrop.tscn")
 
 var _title: Label
@@ -69,8 +70,8 @@ func _ready() -> void:
 	fill.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	col.add_child(fill)
 	var credit := Label.new()
-	credit.text = "Art: Quaternius, Kenney (CC0)  -  v0.2"
-	credit.modulate.a = 0.45
+	credit.text = "Art: Quaternius, Kenney (CC0). Fonts: Alegreya, Cinzel (OFL).  -  %s" % VERSION
+	credit.modulate.a = 0.8
 	col.add_child(credit)
 	_fade_in()
 	_new = _button(box, _on_new)
@@ -93,6 +94,10 @@ func _fade_in() -> void:
 func _button(parent: Node, cb: Callable) -> Button:
 	var b := Button.new()
 	b.pressed.connect(cb)
+	b.mouse_entered.connect(func() -> void:  # hover = focus highlight
+		if not b.disabled:
+			b.grab_focus())
+	b.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
 	parent.add_child(b)
 	return b
 

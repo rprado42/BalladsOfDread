@@ -17,6 +17,8 @@ var _mouse_label: Label
 var _mouse: HSlider
 var _stick_label: Label
 var _stick: HSlider
+var _text_label: Label
+var _text_size: OptionButton
 var _controls: Label
 var _back: Button
 
@@ -67,6 +69,14 @@ func _ready() -> void:
 	box.add_child(_stick_label)
 	_stick = _slider(0.5, 6.0, 0.25, GameSettings.stick_sensitivity, _on_stick)
 	box.add_child(_stick)
+	_text_label = Label.new()
+	box.add_child(_text_label)
+	_text_size = OptionButton.new()
+	_text_size.add_item("", 0)
+	_text_size.add_item("", 1)
+	_text_size.selected = GameSettings.text_size
+	_text_size.item_selected.connect(_on_text_size)
+	box.add_child(_text_size)
 	_controls = Label.new()
 	_controls.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	box.add_child(_controls)
@@ -93,6 +103,9 @@ func _retranslate() -> void:
 	_sfx_label.text = tr("opt_sfx")
 	_mouse_label.text = tr("opt_mouse")
 	_stick_label.text = tr("opt_stick")
+	_text_label.text = tr("opt_text_size")
+	_text_size.set_item_text(0, tr("opt_text_normal"))
+	_text_size.set_item_text(1, tr("opt_text_large"))
 	_controls.text = "%s\n%s" % [tr("opt_controls_title"), tr("opt_controls_text")]
 	_back.text = tr("opt_back")
 
@@ -100,6 +113,10 @@ func _on_lang(idx: int) -> void:
 	GameSettings.locale = GameSettings.LOCALES[idx]
 	GameSettings.apply()
 	_retranslate()
+
+func _on_text_size(idx: int) -> void:
+	GameSettings.text_size = idx
+	GameSettings.apply_text_size()
 
 func _on_volume(v: float) -> void:
 	GameSettings.volume = v
