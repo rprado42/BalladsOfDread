@@ -5,6 +5,7 @@ extends Node3D
 signal enter_crypt
 signal player_died
 signal clue_found(id: StringName)
+signal note_read(note: Note)
 
 ## Shared with the ChapterState autoload so progress survives scene changes.
 var registry: ClueRegistry:
@@ -28,6 +29,8 @@ func _ready() -> void:
 	player.interacted.connect(_on_interacted)
 	for p in $Puzzles.get_children():
 		p.registry = registry
+	for t in get_tree().get_nodes_in_group("event_trigger"):
+		t.triggered.connect(func(e: StringName) -> void: ChapterState.journal.record(e))
 	for cp in get_tree().get_nodes_in_group("checkpoint"):
 		cp.reached.connect(activate_checkpoint)
 	for m in get_tree().get_nodes_in_group("minions"):
@@ -37,6 +40,8 @@ func _ready() -> void:
 func _on_interacted(target: Node) -> void:
 	if target is Pickup:
 		_collect(target)
+	elif target is Note:
+		note_read.emit(target)
 	elif target is PuzzleLever:
 		var pz := get_node_or_null("Puzzles/" + str(target.puzzle_name))
 		if pz != null:

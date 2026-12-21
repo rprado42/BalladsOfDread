@@ -20,6 +20,10 @@ var _end_title: Label
 var _end_btn: Button
 var _paused := false
 var _ending := false
+var _goal_label: Label
+var _reader: ReadPanel
+var _idle := IdleHint.new()
+var _journal_open := false
 
 func _ready() -> void:
 	GameSettings.load_settings()
@@ -29,7 +33,74 @@ func _ready() -> void:
 	ChapterState.pending_intro = false
 	enter_village()
 	if intro:
-		narrator.play_intro()
+		_wake_up()
+	_refresh_goal()
+	ChapterState.journal.changed.connect(_refresh_goal)
+
+## After the opening: the player wakes at dawn in the cottage.
+func _wake_up() -> void:
+	ChapterState.journal.record(&"woke")
+	narrator.say(&"wake_1")
+	_fade.color = Color(0, 0, 0, 1)
+	_fade.modulate.a = 1.0
+	var tw := create_tween()
+	tw.tween_property(_fade, "modulate:a", 0.0, 3.0)
+	tw.tween_callback(func() -> void: _fade.color = Color(0.4, 0, 0, 0.8))
+
+func _refresh_goal() -> void:
+	var o := ChapterState.journal.current_objective()
+	_goal_label.text = "" if o == &"" else tr(Journal.objective_key(o))
+
+func _journal_text() -> String:
+	var j := ChapterState.journal
+	var out := ""
+	var o := j.current_objective()
+	if o != &"":
+		out += "%s: %s\n\n" % [tr("journal_goal"), tr(Journal.objective_key(o))]
+	var es := j.entries()
+	if es.is_empty():
+		out += tr("journal_empty")
+	for e in es:
+		out += "- %s\n\n" % tr(Journal.entry_key(e))
+	return out
+
+func open_journal() -> void:
+	if _paused or _ending or _journal_open or _reader.visible or _end_root.visible:
+		return
+	_open_reader(tr("journal_title"), _journal_text(), tr("journal_close"))
+	_journal_open = true
+
+func _open_reader(title: String, body: String, footer: String) -> void:
+	get_tree().paused = true
+	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
+	_reader.open_text(title, body, footer)
+
+func _on_reader_closed() -> void:
+	_journal_open = false
+	get_tree().paused = false
+	Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
+
+func _on_note_read(n: Note) -> void:
+	if _reader.visible or _paused:
+		return
+	ChapterState.journal.record(StringName(n.note_id))
+	_open_reader("", tr(n.text_key()), tr("note_close"))
+
+func _process(delta: float) -> void:
+	if _ending or _paused or not is_instance_valid(level):
+		return
+	var g := level.get_node_or_null("Guidance") as Guidance
+	if g == null:
+		return
+	var progress := ChapterState.journal.events.size() + ChapterState.collected.size() + ChapterState.crafted.size()
+	var obj := ChapterState.journal.current_objective()
+	if _idle.tick(delta, progress) and obj != &"":
+		narrator.hint(StringName(Journal.hint_key(obj)))
+	if _idle.cue_active and obj != &"":
+		if g.target != obj:
+			g.show_for(obj)
+	elif g.is_showing():
+		g.hide_cue()
 
 # ---------- levels ----------
 func _swap_level(scene_path: String, setup: Callable = Callable()) -> Node:
@@ -50,6 +121,7 @@ func enter_village() -> void:
 	_swap_level(VILLAGE_SCENE, func(v: Node) -> void:
 		v.enter_crypt.connect(enter_crypt)
 		v.player_died.connect(_on_player_died)
+		v.note_read.connect(_on_note_read)
 		v.clue_found.connect(func(id: StringName) -> void: narrator.hint(StringName("clue_" + str(id)))))
 
 func enter_crypt() -> void:
@@ -82,6 +154,10 @@ func _show_end() -> void:
 
 # ---------- pause ----------
 func _unhandled_input(event: InputEvent) -> void:
+	if event.is_action_pressed(&"journal"):
+		open_journal()
+		get_viewport().set_input_as_handled()
+		return
 	if event.is_action_pressed(&"pause") and not _end_root.visible:
 		set_paused(not _paused)
 		get_viewport().set_input_as_handled()
@@ -134,6 +210,18 @@ func _build_ui() -> void:
 	add_child(_ui)
 	narrator = Narrator.new()
 	_ui.add_child(narrator)
+	_goal_label = Label.new()
+	_goal_label.position = Vector2(20, 16)
+	_goal_label.add_theme_font_size_override("font_size", 18)
+	_goal_label.add_theme_color_override("font_color", Color(0.92, 0.88, 0.75, 0.85))
+	_goal_label.add_theme_color_override("font_shadow_color", Color(0, 0, 0, 0.9))
+	_goal_label.add_theme_constant_override("shadow_offset_x", 1)
+	_goal_label.add_theme_constant_override("shadow_offset_y", 1)
+	_goal_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_ui.add_child(_goal_label)
+	_reader = ReadPanel.new()
+	_reader.closed.connect(_on_reader_closed)
+	_ui.add_child(_reader)
 	_fade = ColorRect.new()
 	_fade.color = Color(0.4, 0, 0, 0.8)
 	_fade.mouse_filter = Control.MOUSE_FILTER_IGNORE

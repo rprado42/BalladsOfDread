@@ -73,3 +73,62 @@ func test_main_menu_scene_instantiates() -> void:
 	var m: Node = load("res://scenes/main_menu.tscn").instantiate()
 	add_child_autofree(m)
 	assert_gt(m.get_child_count(), 0)
+
+func test_new_game_wakes_player_with_first_objective() -> void:
+	ChapterState.pending_intro = true
+	var g := _game()
+	assert_true(ChapterState.journal.is_done(&"woke"))
+	assert_eq(g.narrator.current_key, &"wake_1")
+	assert_eq(g._goal_label.text, tr("obj_trail"))
+	assert_false(ChapterState.pending_intro)
+
+func test_continue_skips_wake_up() -> void:
+	ChapterState.pending_intro = false
+	var g := _game()
+	assert_false(g.narrator.is_active())
+	assert_false(ChapterState.journal.is_done(&"woke"))
+
+func test_trail_trigger_and_clue_advance_hud() -> void:
+	var g := _game()
+	g.level.get_node("Signs/TrailTrigger").fire()
+	assert_true(ChapterState.journal.is_done(&"trail"))
+	assert_eq(g._goal_label.text, tr("obj_silver_pistol_mark"))
+	g.level.registry.add(&"silver_pistol_mark")
+	assert_eq(g._goal_label.text, tr("obj_salt_circle_door"))
+
+func test_reading_note_unlocks_journal_entry_and_opens_reader() -> void:
+	var g := _game()
+	var n: Note = g.level.get_node("Notes/note_toy")
+	g.level.get_node("Player").interacted.emit(n)
+	assert_true(ChapterState.journal.is_done(&"note_toy"))
+	assert_true(g._reader.visible)
+	assert_eq(g._reader.body_text(), tr("note_toy"))
+	assert_true(get_tree().paused)
+	g._reader.close()
+	assert_false(get_tree().paused)
+
+func test_journal_lists_entries() -> void:
+	var g := _game()
+	g.level.registry.add(&"silver_pistol_mark")
+	g.open_journal()
+	assert_true(g._reader.visible)
+	assert_string_contains(g._reader.body_text(), tr("jr_silver_pistol_mark"))
+	g._reader.close()
+	assert_false(get_tree().paused)
+
+func test_idle_speaks_hint_and_shows_lantern_then_progress_clears() -> void:
+	var g := _game()
+	g._process(61.0)
+	assert_true(g.narrator.current_key == &"hint_woke" or g.narrator.queue.has(&"hint_woke"))
+	var gd: Guidance = g.level.get_node("Guidance")
+	assert_true(gd.is_showing())
+	ChapterState.journal.record(&"woke")
+	g._process(0.1)
+	assert_false(gd.is_showing())
+
+func test_village_has_story_props() -> void:
+	var g := _game()
+	assert_eq(g.level.get_node("Notes").get_child_count(), 6)
+	assert_not_null(g.level.get_node("Signs/BrokenDoor"))
+	for o in Journal.OBJECTIVES:
+		assert_not_null(g.level.get_node("Guidance").anchor_for(o), str(o))

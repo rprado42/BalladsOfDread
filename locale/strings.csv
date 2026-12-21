@@ -45,3 +45,47 @@ song_7,A lantern drifts on the water and no hand holds the pole.,Uma lanterna fl
 song_8,Whoever follows that light is not seen again.,Quem seguir essa luz não será mais visto.
 end_title,End of Chapter One,Fim do Capítulo Um
 end_back,Return to Main Menu,Voltar ao Menu Principal
+legend_1,"Sit by the fire, traveler. Not too near the edge of the light; the dark has long ears tonight.","Sente-se junto ao fogo, viajante. Não perto demais da borda da luz; a escuridão tem ouvidos longos esta noite."
+legend_2,"Years ago, in the hollow of Corvenmoor, forty hearths kept their lanterns lit from dusk to dawn.","Anos atrás, no vale de Corvenmoor, quarenta lareiras mantinham suas lanternas acesas do anoitecer ao amanhecer."
+legend_3,Beneath the chapel slept a grave older than the chapel itself. No one remembered who lay in it.,Sob a capela dormia uma sepultura mais antiga que a própria capela. Ninguém lembrava quem jazia nela.
+legend_4,A hard winter came. The gravedigger's spade struck a stone already cracked from below.,Veio um inverno rigoroso. A pá do coveiro bateu numa pedra já rachada por baixo.
+legend_5,That is how the Strigoi woke: a restless dead thing that drinks the warmth of the living and grows fat on silence.,Foi assim que o Strigoi despertou: um morto inquieto que bebe o calor dos vivos e engorda com o silêncio.
+legend_6,"One by one, the doors stopped answering. One by one, the lanterns went dark. The village held its breath.","Uma a uma, as portas deixaram de responder. Uma a uma, as lanternas se apagaram. A vila prendeu a respiração."
+legend_7,"Only a farmer remained, with no sword and no saint's blessing. He woke to find his own door broken.","Restou apenas um camponês, sem espada e sem bênção de santo. Ele acordou e encontrou a própria porta arrombada."
+legend_8,"So. Wake, farmer. Follow what the dark has left behind, and learn what it fears. Dawn is short.","Então. Acorde, camponês. Siga o que a escuridão deixou para trás e descubra o que ela teme. A alvorada é curta."
+intro_skip,Press any key to skip,Pressione qualquer tecla para pular
+wake_1,"Cold light through the shutters. Your door hangs from one hinge, and something has dragged itself across the threshold.","Luz fria pelas frestas. Sua porta pende de uma dobradiça, e algo se arrastou por cima da soleira."
+obj_woke,Wake up.,Acorde.
+obj_trail,Follow the blood trail from your door.,Siga o rastro de sangue a partir da sua porta.
+obj_silver_pistol_mark,Find what hurt the creature in the yard.,Descubra o que feriu a criatura no quintal.
+obj_salt_circle_door,Open the cellar and learn who sealed it.,Abra a adega e descubra quem a selou.
+obj_crafted,"Gather silver, salt, wood and cloth. Take them to the crypt gate.","Reúna prata, sal, madeira e pano. Leve-os ao portão da cripta."
+obj_crypt,Enter the crypt beneath the chapel.,Entre na cripta sob a capela.
+hint_woke,You have only just opened your eyes. Look about you.,Você mal abriu os olhos. Olhe ao redor.
+hint_trail,Your doorstep is stained dark. See where the stain leads.,Sua soleira está manchada de escuro. Veja aonde a mancha leva.
+hint_silver_pistol_mark,The trail ran west of the yard. Old scars on the stones there may speak.,O rastro seguiu para o oeste do quintal. Velhas marcas nas pedras podem falar.
+hint_salt_circle_door,The cellar is shut tight. Its casks are not in the order they were left; mind the sequence.,A adega está fechada. Os barris não estão na ordem em que foram deixados; atenção à sequência.
+hint_crafted,"Silver is kept near the chapel. Salt and cloth lie in the cellar, wood by the mill and the yard.","A prata fica perto da capela. Sal e pano estão na adega, madeira no moinho e no quintal."
+hint_crypt,"You have what you need. The gate lies north, past the chapel.","Você tem o que precisa. O portão fica ao norte, depois da capela."
+jr_trail,"Blood on my doorstep, smeared toward the yard. Not a wolf's work: the drag marks are too even.","Sangue na minha soleira, arrastado até o quintal. Não foi obra de lobo: o arrasto é regular demais."
+jr_silver_pistol_mark,Silver scars on the old stones. Whatever lives here has felt silver before.,Marcas de prata nas pedras velhas. O que vive aqui já sentiu a prata antes.
+jr_salt_circle_door,"A ring of salt around the cellar door, broken from inside. It does not like salt.","Um anel de sal na porta da adega, rompido por dentro. Ele não gosta de sal."
+jr_iron_grave_nails,Iron nails in the graves. Old folk pinned their dead down. It proves little.,Pregos de ferro nas covas. O povo antigo prendia seus mortos. Isso prova pouco.
+jr_fire_scorched_church,"The church wall is scorched. Fire was tried, and the village still fell silent.","A parede da igreja está chamuscada. Tentaram o fogo, e a vila continuou em silêncio."
+jr_note_door,"Marta's door stood open, supper laid for two. She is gone, and the soup has frozen.","A porta de Marta estava aberta, com ceia para dois. Ela sumiu, e a sopa congelou."
+jr_note_cloth,"Blue wool on the well rope, stiff with blood. Someone was dragged toward the chapel.","Lã azul na corda do poço, dura de sangue. Alguém foi arrastado em direção à capela."
+jr_note_toy,"A child's wooden horse in the mud. Small footprints lead to it, none away.","Um cavalinho de madeira na lama. Pegadas pequenas chegam até ele, nenhuma sai."
+jr_note_scratch,Scratched on the cellar wall: never answer when it knocks.,Riscado na parede da adega: nunca responda quando ele bater.
+jr_note_ledger,"The bell-ringer counted forty-one faithful, then nineteen. The count stops there.","O sineiro contou quarenta e um fiéis, depois dezenove. A contagem para aí."
+jr_note_tally,The miller's tally says it knows the sound of the wheel. Quiet is safer.,A contagem do moleiro diz que ele conhece o som da roda. O silêncio é mais seguro.
+note_door,"A supper table laid for two. The soup wears a skin of ice. Old Marta's shawl still hangs on its peg, but Marta does not answer.","Uma mesa posta para dois. A sopa tem uma casca de gelo. O xale da velha Marta ainda está no gancho, mas Marta não responde."
+note_cloth,"A strip of blue wool is snagged on the well rope, stiff with something dark. Whoever wore it was pulled toward the chapel.","Uma tira de lã azul presa na corda do poço, dura de algo escuro. Quem a vestia foi puxado em direção à capela."
+note_toy,"A child's wooden horse lies face down in the mud. Small bare footprints lead to it, and none lead away.","Um cavalinho de madeira jaz de bruços na lama. Pegadas pequenas e descalças chegam até ele, e nenhuma se afasta."
+note_scratch,Scratched into the cellar wall with a nail: NEVER ANSWER WHEN IT KNOCKS. The last letters trail into a long gouge.,Riscado na parede da adega com um prego: NUNCA RESPONDA QUANDO ELE BATER. As últimas letras terminam num longo arranhão.
+note_ledger,"The bell-ringer's ledger counts the faithful each night. Forty-one on the first line, nineteen on the last, and a blot where the pen fell.","O livro do sineiro conta os fiéis a cada noite. Quarenta e um na primeira linha, dezenove na última, e uma mancha onde a pena caiu."
+note_tally,"Chalk marks on the mill wall, seven nights of them. Beside the last: IT KNOWS THE SOUND OF THE WHEEL. STILL THE WHEEL.","Marcas de giz na parede do moinho, sete noites. Ao lado da última: ELE CONHECE O SOM DA RODA. PARE A RODA."
+note_close,Press E to close,Pressione E para fechar
+journal_title,Journal,Diário
+journal_empty,Nothing written yet.,Nada escrito ainda.
+journal_close,J to close,J para fechar
+journal_goal,Current goal,Objetivo atual

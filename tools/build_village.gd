@@ -42,17 +42,18 @@ func _box(parent: Node, nm: String, pos: Vector3, size: Vector3, col := Color(0.
 	return b
 
 ## Walled room centred at c, door gap in the +z wall.
-func _building(parent: Node, nm: String, c: Vector3, w: float, d: float, door: float = 3.0) -> void:
+func _building(parent: Node, nm: String, c: Vector3, w: float, d: float, door: float = 3.0, flip := false) -> void:
+	var f := -1.0 if flip else 1.0  # flip puts the door gap in the -z wall
 	var h := 3.5
 	var t := 0.4
 	var col := Color(0.35, 0.3, 0.26)
-	_box(parent, nm + "_N", c + Vector3(0, h / 2, -d / 2), Vector3(w, h, t), col)
+	_box(parent, nm + "_N", c + Vector3(0, h / 2, -f * d / 2), Vector3(w, h, t), col)
 	_box(parent, nm + "_W", c + Vector3(-w / 2, h / 2, 0), Vector3(t, h, d), col)
 	_box(parent, nm + "_E", c + Vector3(w / 2, h / 2, 0), Vector3(t, h, d), col)
 	var seg := (w - door) / 2.0
-	_box(parent, nm + "_SL", c + Vector3(-(door + seg) / 2, h / 2, d / 2), Vector3(seg, h, t), col)
-	_box(parent, nm + "_SR", c + Vector3((door + seg) / 2, h / 2, d / 2), Vector3(seg, h, t), col)
-	_box(parent, nm + "_Lintel", c + Vector3(0, h - 0.4, d / 2), Vector3(door, 0.8, t), col)
+	_box(parent, nm + "_SL", c + Vector3(-(door + seg) / 2, h / 2, f * d / 2), Vector3(seg, h, t), col)
+	_box(parent, nm + "_SR", c + Vector3((door + seg) / 2, h / 2, f * d / 2), Vector3(seg, h, t), col)
+	_box(parent, nm + "_Lintel", c + Vector3(0, h - 0.4, f * d / 2), Vector3(door, 0.8, t), col)
 
 func _pickup(parent: Node, nm: String, pos: Vector3, item: StringName, clue: StringName = &"") -> void:
 	var p := StaticBody3D.new()
@@ -121,7 +122,58 @@ func _checkpoint(parent: Node, nm: String, pos: Vector3) -> void:
 	a.add_child(cs)
 	parent.add_child(a)
 
-func _env(r: Node3D) -> void:
+## Readable story prop. Collision cube + coloured mesh; text comes from the locale key = nm.
+func _note(parent: Node, nm: String, pos: Vector3, col: Color, size := Vector3(0.5, 0.35, 0.4)) -> void:
+	var n := StaticBody3D.new()
+	n.set_script(load("res://scripts/world/note.gd"))
+	n.name = nm
+	n.position = pos + Vector3(0, size.y / 2.0, 0)
+	n.set("note_id", StringName(nm))
+	var cs := CollisionShape3D.new()
+	cs.name = "CollisionShape3D"
+	var sh := BoxShape3D.new()
+	sh.size = size + Vector3(0.2, 0.2, 0.2)
+	cs.shape = sh
+	var mi := MeshInstance3D.new()
+	mi.name = "MeshInstance3D"
+	var bm := BoxMesh.new()
+	bm.size = size
+	var mat := StandardMaterial3D.new()
+	mat.albedo_color = col
+	bm.material = mat
+	mi.mesh = bm
+	n.add_child(cs)
+	n.add_child(mi)
+	parent.add_child(n)
+
+## Flat, non-colliding stain/decal for the blood trail.
+func _stain(parent: Node, nm: String, pos: Vector3, sz: Vector2) -> void:
+	var mi := MeshInstance3D.new()
+	mi.name = nm
+	mi.position = pos + Vector3(0, 0.02, 0)
+	var bm := BoxMesh.new()
+	bm.size = Vector3(sz.x, 0.02, sz.y)
+	var mat := StandardMaterial3D.new()
+	mat.albedo_color = Color(0.32, 0.03, 0.03)
+	bm.material = mat
+	mi.mesh = bm
+	parent.add_child(mi)
+
+func _trigger(parent: Node, nm: String, pos: Vector3, size: Vector3, ev: StringName) -> void:
+	var a := Area3D.new()
+	a.set_script(load("res://scripts/world/event_trigger.gd"))
+	a.name = nm
+	a.position = pos
+	a.set("event", ev)
+	var cs := CollisionShape3D.new()
+	cs.name = "CollisionShape3D"
+	var sh := BoxShape3D.new()
+	sh.size = size
+	cs.shape = sh
+	a.add_child(cs)
+	parent.add_child(a)
+
+func _env(r: Node3D, dawn := false) -> void:
 	var we := WorldEnvironment.new()
 	we.name = "WorldEnvironment"
 	var e := Environment.new()
@@ -132,6 +184,11 @@ func _env(r: Node3D) -> void:
 	e.fog_enabled = true
 	e.fog_density = 0.05
 	e.fog_light_color = Color(0.1, 0.1, 0.14)
+	if dawn:  # village at first light: cold grey-rose haze, still dim
+		e.background_color = Color(0.16, 0.1, 0.11)
+		e.ambient_light_color = Color(0.2, 0.17, 0.2)
+		e.fog_density = 0.045
+		e.fog_light_color = Color(0.2, 0.15, 0.15)
 	we.environment = e
 	r.add_child(we)
 
@@ -153,7 +210,7 @@ func _village() -> void:
 	vroot = Node3D.new()
 	vroot.name = "Village"
 	get_root().add_child(vroot)
-	_env(vroot)
+	_env(vroot, true)
 	var region := NavigationRegion3D.new()
 	region.name = "NavigationRegion3D"
 	vroot.add_child(region)
@@ -172,11 +229,13 @@ func _village() -> void:
 	_box(geo, "Hut1", Vector3(-8, 1.2, 14), Vector3(5, 2.4, 4))
 	_box(geo, "Hut2", Vector3(9, 1.2, 12), Vector3(4, 2.4, 5))
 	_box(geo, "Well", Vector3(0, 0.6, 4), Vector3(2, 1.2, 2), Color(0.4, 0.4, 0.4))
+	# the player's cottage (door faces north), spawn inside
+	_building(geo, "Cottage", Vector3(0, 0, 29.5), 8, 6, 2.0, true)
 	_bake(region)
 	# spawn
 	var spawn := Marker3D.new()
 	spawn.name = "PlayerSpawn"
-	spawn.position = Vector3(0, 0.1, 26)
+	spawn.position = Vector3(0, 0.1, 30.2)
 	vroot.add_child(spawn)
 	var player: Node = load("res://scenes/player.tscn").instantiate()
 	player.name = "Player"
@@ -233,9 +292,44 @@ func _village() -> void:
 	var cps := Node3D.new()
 	cps.name = "Checkpoints"
 	vroot.add_child(cps)
-	_checkpoint(cps, "CP_Start", Vector3(0, 1, 24))
+	_checkpoint(cps, "CP_Start", Vector3(0, 1, 30))
 	_checkpoint(cps, "CP_Crossroads", Vector3(0, 1, 0))
 	_checkpoint(cps, "CP_Crypt", Vector3(0, 1, -28))
+	# opening signs: broken door, blood trail from the cottage to the silver-marked stones
+	var sg := Node3D.new()
+	sg.name = "Signs"
+	vroot.add_child(sg)
+	var door_leaf := _box(sg, "BrokenDoor", Vector3(-1.6, 0.35, 25.2), Vector3(1.6, 0.12, 0.9), Color(0.25, 0.15, 0.08))
+	door_leaf.rotation_degrees = Vector3(0, 28, 6)
+	var trail_pts := [Vector3(0, 0, 26.4), Vector3(-0.4, 0, 25), Vector3(-1.2, 0, 23.6), Vector3(-2.4, 0, 22.4), Vector3(-3.8, 0, 21.6),
+			Vector3(-5.2, 0, 20.8), Vector3(-6.6, 0, 20.2), Vector3(-7.6, 0, 20.1)]
+	for i in trail_pts.size():
+		_stain(sg, "Stain%d" % i, trail_pts[i], Vector2(0.9 - i * 0.05, 0.6))
+	_trigger(sg, "TrailTrigger", Vector3(-1.2, 1.0, 23.6), Vector3(4, 2, 3), &"trail")
+	# environmental storytelling (text = locale key = node name)
+	var nt := Node3D.new()
+	nt.name = "Notes"
+	vroot.add_child(nt)
+	_note(nt, "note_door", Vector3(-8, 0, 11.2), Color(0.55, 0.45, 0.3), Vector3(0.7, 0.5, 0.5))
+	_note(nt, "note_cloth", Vector3(0, 0, 2.7), Color(0.2, 0.3, 0.6), Vector3(0.6, 0.12, 0.5))
+	_note(nt, "note_toy", Vector3(9, 0, 8.6), Color(0.5, 0.33, 0.15), Vector3(0.35, 0.3, 0.2))
+	_note(nt, "note_scratch", Vector3(-23.8, 0, 0.8), Color(0.45, 0.4, 0.35), Vector3(0.5, 0.9, 0.12))
+	_note(nt, "note_ledger", Vector3(-6, 0, -14), Color(0.8, 0.75, 0.6), Vector3(0.5, 0.15, 0.4))
+	_note(nt, "note_tally", Vector3(24.2, 0, 0.8), Color(0.7, 0.7, 0.68), Vector3(0.5, 0.9, 0.12))
+	# soft guidance: lantern shows at the current objective's anchor after the player idles
+	var gd := Node3D.new()
+	gd.name = "Guidance"
+	gd.set_script(load("res://scripts/world/guidance.gd"))
+	vroot.add_child(gd)
+	var anc := Node3D.new()
+	anc.name = "Anchors"
+	gd.add_child(anc)
+	for a in [[&"woke", Vector3(0, 0, 29)], [&"trail", Vector3(-1.2, 0, 23.6)], [&"silver_pistol_mark", Vector3(-8, 0, 20)],
+			[&"salt_circle_door", Vector3(-22, 0, -3)], [&"crafted", Vector3(0, 0, -15)], [&"crypt", Vector3(0, 0, -30)]]:
+		var m := Marker3D.new()
+		m.name = str(a[0])
+		m.position = a[1]
+		anc.add_child(m)
 	# crypt door (north gate)
 	var door := _box(vroot, "CryptDoor", Vector3(0, 1.4, -33), Vector3(4, 2.8, 0.6), Color(0.15, 0.1, 0.1))
 	door.add_to_group("crypt_door", true)
