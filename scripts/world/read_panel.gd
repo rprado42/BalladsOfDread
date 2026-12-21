@@ -9,6 +9,7 @@ var _title: Label
 var _body: RichTextLabel
 var _footer: Label
 var _close_btn: Button
+var _opened_frame := -1  # the key press that opened the panel (E on a note) is still travelling through _unhandled_input: it must not close it again
 
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
@@ -60,6 +61,7 @@ func open_text(title: String, body: String, footer: String) -> void:
 	_body.text = body
 	_footer.text = footer
 	visible = true
+	_opened_frame = Engine.get_process_frames()
 	_close_btn.grab_focus()
 
 func body_text() -> String:
@@ -72,7 +74,7 @@ func close() -> void:
 	closed.emit()
 
 func _unhandled_input(event: InputEvent) -> void:
-	if not visible:
+	if not visible or Engine.get_process_frames() == _opened_frame:
 		return
 	for a in [&"interact", &"ui_cancel", &"pause", &"journal"]:
 		if event.is_action_pressed(a):
