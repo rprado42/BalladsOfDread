@@ -135,6 +135,9 @@ static func glyph(ci: CanvasItem, kind: StringName, c: Vector2, r: float, col: C
 			ci.draw_rect(Rect2(c + Vector2(-r * 0.7, -r * 0.9), Vector2(r * 1.4, r * 1.8)), col, false, w)
 			for i in 3:
 				ci.draw_line(c + Vector2(-r * 0.4, -r * 0.45 + i * r * 0.45), c + Vector2(r * 0.4, -r * 0.45 + i * r * 0.45), col, w * 0.7)
+		&"close":
+			ci.draw_line(c + Vector2(-r * 0.7, -r * 0.7), c + Vector2(r * 0.7, r * 0.7), col, w * 1.5)
+			ci.draw_line(c + Vector2(-r * 0.7, r * 0.7), c + Vector2(r * 0.7, -r * 0.7), col, w * 1.5)
 		&"resume":
 			ci.draw_colored_polygon(PackedVector2Array([c + Vector2(-r * 0.6, -r * 0.8), c + Vector2(r * 0.8, 0), c + Vector2(-r * 0.6, r * 0.8)]), col)
 		&"options":

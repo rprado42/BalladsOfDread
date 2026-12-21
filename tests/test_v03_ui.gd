@@ -155,9 +155,9 @@ func test_menu_hover_highlights_and_button_click_works() -> void:
 	m._options.mouse_entered.emit()
 	assert_true(m._options.has_focus())
 	# real mouse click on Options through the GUI input path
-	var c: Vector2 = m._options.size * 0.5
-	m._options._gui_input(_click(c))
-	m._options._gui_input(_click(c, MOUSE_BUTTON_LEFT, false))
+	var c: Vector2 = m._options.get_global_rect().get_center()
+	get_viewport().push_input(_click(c))
+	get_viewport().push_input(_click(c, MOUSE_BUTTON_LEFT, false))
 	assert_not_null(m._opts, "click opened the options menu")
 
 func test_menu_disabled_continue_not_focused_by_hover() -> void:
@@ -177,9 +177,10 @@ func test_reader_close_button_and_click() -> void:
 	assert_true(r.visible)
 	var b := r.find_child("CloseButton", true, false) as Button
 	assert_not_null(b)
-	var c := b.size * 0.5
-	b._gui_input(_click(c))
-	b._gui_input(_click(c, MOUSE_BUTTON_LEFT, false))
+	await wait_frames(2)
+	var c := b.get_global_rect().get_center()
+	get_viewport().push_input(_click(c))
+	get_viewport().push_input(_click(c, MOUSE_BUTTON_LEFT, false))
 	assert_false(r.visible)
 	assert_signal_emit_count(r, "closed", 1)
 

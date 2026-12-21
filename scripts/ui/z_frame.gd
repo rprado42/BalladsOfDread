@@ -26,8 +26,8 @@ func _init(with_tabs := false) -> void:
 	m.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	m.add_theme_constant_override("margin_left", int(PAD_X + 28))
 	m.add_theme_constant_override("margin_right", int(PAD_X + 28))
-	m.add_theme_constant_override("margin_top", int(PAD_TOP + 14))
-	m.add_theme_constant_override("margin_bottom", int(PAD_BOTTOM + 14))
+	m.add_theme_constant_override("margin_top", int(PAD_TOP + 8))
+	m.add_theme_constant_override("margin_bottom", int(PAD_BOTTOM + 8))
 	m.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(m)
 	_col = VBoxContainer.new()
@@ -37,7 +37,7 @@ func _init(with_tabs := false) -> void:
 	title_label = Label.new()
 	title_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	title_label.add_theme_font_override("font", ZUI.title_font())
-	title_label.add_theme_font_size_override("font_size", ZUI.font_size(40))
+	title_label.add_theme_font_size_override("font_size", ZUI.font_size(36))
 	title_label.add_theme_color_override("font_color", ZUI.GOLD_BRIGHT)
 	title_label.add_theme_color_override("font_outline_color", Color(0, 0, 0, 1))
 	title_label.add_theme_constant_override("outline_size", 8)
@@ -48,7 +48,7 @@ func _init(with_tabs := false) -> void:
 		tabs = ZTabs.new()
 		_col.add_child(tabs)
 	var gap := Control.new()
-	gap.custom_minimum_size = Vector2(0, 14)
+	gap.custom_minimum_size = Vector2(0, 8)
 	gap.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_col.add_child(gap)
 	body = MarginContainer.new()
@@ -69,11 +69,13 @@ func _init(with_tabs := false) -> void:
 	_footer.add_child(hint_label)
 	close_button = ZButton.new()
 	close_button.name = "CloseButton"
-	close_button.glyph_kind = &"resume"
+	close_button.glyph_kind = &"close"
 	close_button.pressed.connect(func() -> void: close_pressed.emit())
 	_footer.add_child(close_button)
 
 func _ready() -> void:
+	title_label.item_rect_changed.connect(queue_redraw)
+	visibility_changed.connect(queue_redraw)
 	await get_tree().process_frame  # the layout is final after one frame: redraw the flourish under it
 	queue_redraw()
 
@@ -81,7 +83,7 @@ func plate_rect() -> Rect2:
 	return Rect2(Vector2(PAD_X, PAD_TOP), size - Vector2(PAD_X * 2.0, PAD_TOP + PAD_BOTTOM))
 
 func _draw() -> void:
-	draw_rect(Rect2(Vector2.ZERO, size), Color(0.0, 0.0, 0.0, 0.82))
+	draw_rect(Rect2(Vector2.ZERO, size), Color(0.0, 0.0, 0.0, 0.93))
 	var r := plate_rect()
 	draw_rect(r, ZUI.PARCH)
 	# vertical vignette: lighter in the middle, like candle-lit parchment

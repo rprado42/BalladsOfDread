@@ -5,6 +5,7 @@ extends Node
 const VILLAGE_SCENE := "res://scenes/village.tscn"
 const CRYPT_SCENE := "res://scenes/crypt.tscn"
 const GOAL_PX := 24
+const GOAL_MAX_W := 620.0
 const MENU_SCENE := "res://scenes/main_menu.tscn"
 
 var level: Node
@@ -61,6 +62,10 @@ func _refresh_goal() -> void:
 	_goal_label.text = "" if o == &"" else tr(Journal.objective_key(o))
 	_goal_label.add_theme_font_size_override("font_size", GameSettings.font_px(GOAL_PX))
 	_goal_panel.visible = o != &""
+	var f := _goal_label.get_theme_font("font")
+	var wide := f.get_string_size(_goal_label.text, HORIZONTAL_ALIGNMENT_LEFT, -1, GameSettings.font_px(GOAL_PX)).x > GOAL_MAX_W
+	_goal_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART if wide else TextServer.AUTOWRAP_OFF
+	_goal_label.custom_minimum_size.x = GOAL_MAX_W if wide else 0.0  # long goals wrap instead of running under the toasts
 	_goal_panel.reset_size()
 
 ## The interaction prompt follows the player's focus target (hidden while paused, reading or ending).
@@ -98,9 +103,11 @@ func _open_reader(title: String, body: String, footer: String) -> void:
 	get_tree().paused = true
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 	_reader.open_text(title, body, footer)
+	_sync_hud()
 
 func _on_reader_closed() -> void:
 	_journal_open = false
+	_sync_hud()
 	if _return_to_pause:
 		_return_to_pause = false
 		_show_pause()
@@ -118,12 +125,14 @@ func open_inventory() -> void:
 	_inv_open = true
 	get_tree().paused = true
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
+	_sync_hud()
 
 func _on_inventory_closed() -> void:
 	if _inv != null:
 		_inv.queue_free()
 		_inv = null
 	_inv_open = false
+	_sync_hud()
 	if _return_to_pause:
 		_return_to_pause = false
 		_show_pause()
@@ -138,8 +147,15 @@ func _on_note_read(n: Note) -> void:
 	ChapterState.journal.record(StringName(n.note_id))
 	_open_reader("", tr(n.text_key()), tr("note_close"))
 
+## The bars and the goal plate give way to full-screen menus.
+func _sync_hud() -> void:
+	var menus := _paused or _inv_open or _confirm_open or _opts != null or _journal_open or _reader.visible or _end_root.visible
+	_hud.visible = not menus
+	_goal_panel.modulate.a = 0.0 if menus else 1.0
+
 func _process(delta: float) -> void:
 	_update_prompt()
+	_sync_hud()
 	if _ending or _paused or not is_instance_valid(level):
 		return
 	var g := level.get_node_or_null("Guidance") as Guidance
@@ -203,11 +219,13 @@ func _on_autocraft_offered(recipes: Array, crypt: Node) -> void:
 	for r in recipes:
 		names.append(tr(ItemDefs.name_key(r)))
 	_confirm_open = true
+	_sync_hud()
 	get_tree().paused = true
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 	_confirm.open(tr("autocraft_title"), tr("autocraft_text") % ", ".join(names), tr("autocraft_yes"), tr("autocraft_no"))
 	_confirm.answered.connect(func(yes: bool) -> void:
 		_confirm_open = false
+		_sync_hud()
 		get_tree().paused = false
 		Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
 		if yes:
@@ -257,6 +275,7 @@ func _unhandled_input(event: InputEvent) -> void:
 func set_paused(on: bool) -> void:
 	_paused = on
 	get_tree().paused = on
+	_sync_hud()
 	if on:
 		_show_pause()
 	else:
@@ -285,13 +304,15 @@ func _on_pause_journal() -> void:
 
 func _on_save() -> void:
 	ChapterState.save()
-	narrator.hint(&"pause_saved")
+	_toasts.push(tr("pause_saved"))
+	AudioManager.play_sfx(&"pickup", null, -4.0)
 
 func _on_options() -> void:
 	if _opts != null:
 		return
 	_pause.visible = false
 	_opts = OptionsMenu.new()
+	_sync_hud()
 	_opts.closed.connect(func() -> void:  # Close / Esc / B: back to the game
 		if _opts != null:
 			_opts.queue_free()
@@ -379,9 +400,10 @@ func _build_ui() -> void:
 	_end_title.add_theme_font_size_override("font_size", 32)
 	ebox.add_child(_end_title)
 	_end_btn = _mk_btn(ebox, _to_menu)
+	_end_btn.alignment = HORIZONTAL_ALIGNMENT_CENTER
 
 func _mk_btn(parent: Node, cb: Callable) -> Button:
-	var b := Button.new()
+	var b := ZButton.new()
 	b.pressed.connect(cb)
 	parent.add_child(b)
 	return b

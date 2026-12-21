@@ -33,5 +33,34 @@ func _initialize() -> void:
 	game.open_journal()
 	await process_frame
 	game._reader.close()
+	# v0.4: backpack, crafting, options (opened from pause), vitals
+	var cs := root.get_node("ChapterState")
+	cs.grid.add(&"silver", 1)
+	cs.grid.add(&"wood", 1)
+	game.open_inventory()
+	await process_frame
+	game._inv.session.craft(&"silver_stake")
+	print("SMOKE backpack=", cs.grid.totals(), " inv_open=", game._inv_open)
+	_tap(Key.KEY_ESCAPE)
+	await process_frame
+	print("SMOKE inv_open=", game._inv_open)
+	game.set_paused(true)
+	game._pause.buttons.options.pressed.emit()
+	await process_frame
+	print("SMOKE options=", game._opts != null)
+	_tap(Key.KEY_ESCAPE)
+	await process_frame
+	print("SMOKE options=", game._opts != null, " paused=", game._paused)
+	var pl: Node = game.level.get_node("Player")
+	pl.take_hit(30.0, pl.global_position + Vector3(0, 0, -2))
+	print("SMOKE health=", cs.vitals.health)
 	print("SMOKE done")
 	quit()
+
+func _tap(code: Key) -> void:
+	for pressed in [true, false]:
+		var e := InputEventKey.new()
+		e.keycode = code
+		e.physical_keycode = code
+		e.pressed = pressed
+		root.push_input(e)

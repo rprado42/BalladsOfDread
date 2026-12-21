@@ -18,6 +18,7 @@ var _opts: OptionsMenu
 func _ready() -> void:
 	GameSettings.load_settings()
 	GameSettings.apply()
+	GameSettings.apply_window()
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 	AudioManager.reset_session()
 	AudioManager.enter_level(&"menu")

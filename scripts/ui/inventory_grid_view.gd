@@ -8,7 +8,7 @@ extends Control
 
 signal acted(code: StringName)   # every confirm / rotate / use result, for sounds and messages
 
-const CELL := 68
+const CELL := 64
 const GAP := 3
 
 var session: InventorySession
@@ -93,6 +93,8 @@ func _nav(dx: int, dy: int) -> void:
 	# at the right edge, ui_right is left alone so focus moves on to the side panel
 	if dx > 0 and session.cx >= session.inv.cols - 1 and not session.is_holding():
 		return
+	if dy > 0 and session.cy >= session.inv.rows - 1 and not session.is_holding():
+		return
 	var before := Vector2i(session.cx, session.cy)
 	session.move_cursor(dx, dy)
 	if before != Vector2i(session.cx, session.cy):
@@ -162,6 +164,7 @@ func _draw_entry(e: Dictionary, highlight: bool, combine_src: bool, shift := Vec
 	if int(e.count) > 1:
 		var f := get_theme_font("font", "Label")
 		var txt := "x%d" % int(e.count)
-		var p := r.end - Vector2(8, 7)
-		draw_string_outline(f, p, txt, HORIZONTAL_ALIGNMENT_RIGHT, -1, 22, 5, Color(0, 0, 0, 1))
-		draw_string(f, p, txt, HORIZONTAL_ALIGNMENT_RIGHT, -1, 22, ZUI.GOLD_BRIGHT)
+		var w := f.get_string_size(txt, HORIZONTAL_ALIGNMENT_LEFT, -1, 22).x
+		var p := r.end - Vector2(w + 6, 6)
+		draw_string_outline(f, p, txt, HORIZONTAL_ALIGNMENT_LEFT, -1, 22, 5, Color(0, 0, 0, 1))
+		draw_string(f, p, txt, HORIZONTAL_ALIGNMENT_LEFT, -1, 22, ZUI.GOLD_BRIGHT)

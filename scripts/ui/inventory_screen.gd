@@ -66,7 +66,7 @@ func _build_backpack() -> void:
 	left.add_child(msg_label)
 	var right := VBoxContainer.new()
 	right.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	right.add_theme_constant_override("separation", 8)
+	right.add_theme_constant_override("separation", 5)
 	right.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_page_backpack.add_child(right)
 	# item card
@@ -89,13 +89,13 @@ func _build_backpack() -> void:
 	cv.add_child(top)
 	var ib := PanelContainer.new()
 	ib.add_theme_stylebox_override("panel", ZUI.box(Color(0.2, 0.15, 0.08, 0.95), ZUI.GOLD, 2))
-	ib.custom_minimum_size = Vector2(88, 88)
+	ib.custom_minimum_size = Vector2(80, 80)
 	ib.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	top.add_child(ib)
 	card_icon = TextureRect.new()
 	card_icon.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	card_icon.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-	card_icon.custom_minimum_size = Vector2(80, 80)
+	card_icon.custom_minimum_size = Vector2(72, 72)
 	card_icon.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	ib.add_child(card_icon)
 	var nv := VBoxContainer.new()
@@ -120,16 +120,16 @@ func _build_backpack() -> void:
 	nv.add_child(card_count)
 	card_desc = Label.new()
 	card_desc.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	card_desc.custom_minimum_size = Vector2(0, 66)
+	card_desc.custom_minimum_size = Vector2(0, 54)
 	card_desc.add_theme_font_size_override("font_size", ZUI.font_size(22))
 	card_desc.add_theme_color_override("font_color", ZUI.TEXT)
 	card_desc.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	cv.add_child(card_desc)
-	# actions
+	# actions (under the grid)
 	var acts := HBoxContainer.new()
 	acts.add_theme_constant_override("separation", 8)
 	acts.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	right.add_child(acts)
+	left.add_child(acts)
 	btn_use = _small_button(acts, &"resume", func() -> void: _on_acted(session.use_selected()))
 	btn_combine = _small_button(acts, &"options", func() -> void: _on_acted(session.begin_combine()))
 	btn_rotate = _small_button(acts, &"video", func() -> void: _on_acted(session.rotate()))
@@ -141,12 +141,14 @@ func _build_backpack() -> void:
 	right.add_child(recipes_heading)
 	for r in Crafting.ORDER:
 		var b := _small_button(right, &"", func() -> void: _on_acted(session.craft(r)))
+		b.add_theme_font_size_override("font_size", ZUI.font_size(20))
+		for st in ["normal", "hover", "focus", "pressed", "disabled"]:
+			(b.get_theme_stylebox(st) as StyleBoxFlat).content_margin_top = 1
+			(b.get_theme_stylebox(st) as StyleBoxFlat).content_margin_bottom = 1
 		recipe_buttons[r] = b
-	# focus wiring: grid <-> side panel
-	var first: Control = btn_use
-	grid_view.focus_neighbor_right = grid_view.get_path_to(first)
+	# focus wiring: grid <-> action buttons (below) and recipe list (right); see _refresh_focus_links
 	for b in [btn_use, btn_combine, btn_rotate]:
-		b.focus_neighbor_left = b.get_path_to(grid_view)
+		b.focus_neighbor_top = b.get_path_to(grid_view)
 	for r in recipe_buttons:
 		recipe_buttons[r].focus_neighbor_left = recipe_buttons[r].get_path_to(grid_view)
 
@@ -217,6 +219,13 @@ func _refresh() -> void:
 		b.disabled = not Crafting.can_craft(r, have)
 	var sel := session.selected()
 	var can_act := not session.is_holding() and not sel.is_empty()
+	var first_recipe: Control = null
+	for r in Crafting.ORDER:
+		if not recipe_buttons[r].disabled:
+			first_recipe = recipe_buttons[r]
+			break
+	grid_view.focus_neighbor_right = grid_view.get_path_to(first_recipe) if first_recipe != null else NodePath()
+	grid_view.focus_neighbor_bottom = grid_view.get_path_to(btn_use) if can_act else NodePath()
 	btn_use.disabled = not can_act
 	btn_combine.disabled = not can_act
 	btn_rotate.disabled = e.is_empty()
