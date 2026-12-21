@@ -59,16 +59,21 @@ func _build_backpack() -> void:
 	grid_view.acted.connect(_on_acted)
 	left.add_child(grid_view)
 	msg_label = Label.new()
-	msg_label.custom_minimum_size = Vector2(0, 34)
-	msg_label.add_theme_font_size_override("font_size", ZUI.font_size(24))
+	msg_label.custom_minimum_size = Vector2(0, 28)
+	msg_label.add_theme_font_size_override("font_size", ZUI.font_size(22))
 	msg_label.add_theme_color_override("font_color", ZUI.GOLD_BRIGHT)
 	msg_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	left.add_child(msg_label)
+	var scroll := ScrollContainer.new()  # large text may not fit: the side panel scrolls (follows focus)
+	scroll.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	scroll.follow_focus = true
+	_page_backpack.add_child(scroll)
 	var right := VBoxContainer.new()
 	right.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	right.add_theme_constant_override("separation", 5)
 	right.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_page_backpack.add_child(right)
+	scroll.add_child(right)
 	# item card
 	var card := PanelContainer.new()
 	card.add_theme_stylebox_override("panel", ZUI.box(Color(0, 0, 0, 0.35), Color(ZUI.GOLD_DIM, 0.8), 1))

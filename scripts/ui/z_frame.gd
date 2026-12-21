@@ -37,7 +37,7 @@ func _init(with_tabs := false) -> void:
 	title_label = Label.new()
 	title_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	title_label.add_theme_font_override("font", ZUI.title_font())
-	title_label.add_theme_font_size_override("font_size", ZUI.font_size(36))
+	title_label.add_theme_font_size_override("font_size", ZUI.font_size(32 if with_tabs else 36))
 	title_label.add_theme_color_override("font_color", ZUI.GOLD_BRIGHT)
 	title_label.add_theme_color_override("font_outline_color", Color(0, 0, 0, 1))
 	title_label.add_theme_constant_override("outline_size", 8)
@@ -63,7 +63,7 @@ func _init(with_tabs := false) -> void:
 	hint_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	hint_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	hint_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	hint_label.add_theme_font_size_override("font_size", ZUI.font_size(22))
+	hint_label.add_theme_font_size_override("font_size", 20)  # key hints stay small so they never push the buttons off the frame
 	hint_label.add_theme_color_override("font_color", ZUI.TEXT_DIM)
 	hint_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_footer.add_child(hint_label)

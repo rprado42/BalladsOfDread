@@ -137,7 +137,7 @@ opt_tab_controls,Controls,Controles
 opt_tab_language,Language,Idioma
 opt_tab_access,Accessibility,Acessibilidade
 opt_close,Close,Fechar
-opt_hint,Up / Down: select    Left / Right: adjust    Q / E: change tab    Esc or B: close,Cima / Baixo: selecionar    Esquerda / Direita: ajustar    Q / E: trocar aba    Esc ou B: fechar
+opt_hint,Up / Down: select    Left / Right: adjust    Q / E: tabs    Esc or B: close,Cima / Baixo: selecionar    Esq. / Dir.: ajustar    Q / E: abas    Esc ou B: fechar
 opt_fullscreen,Fullscreen,Tela cheia
 opt_on,On,Ligado
 opt_off,Off,Desligado
@@ -158,7 +158,7 @@ pause_condition,Condition,Condição
 inv_title,Backpack,Mochila
 inv_tab_backpack,Backpack,Mochila
 inv_tab_clues,Clues,Pistas
-inv_hint,"Arrows: move    Enter / A: grab, drop    R / X: rotate    U / Y: use, combine    Q / E: tabs    I, Tab, Esc: close","Setas: mover    Enter / A: pegar, soltar    R / X: girar    U / Y: usar, combinar    Q / E: abas    I, Tab, Esc: fechar"
+inv_hint,"Arrows: move    Enter / A: grab, drop    R / X: rotate    U / Y: use    Q / E: tabs    Esc: close","Setas: mover    Enter / A: pegar, soltar    R / X: girar    U / Y: usar    Q / E: abas    Esc: fechar"
 inv_use,Use,Usar
 inv_combine,Combine,Combinar
 inv_rotate,Rotate,Girar

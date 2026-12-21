@@ -136,7 +136,6 @@ func _refit() -> void:
 				r.custom_minimum_size.y = ZUI.font_size(26) + 26
 	for l in _legend_labels:
 		l.add_theme_font_size_override("font_size", ZUI.font_size(22))
-	frame.hint_label.add_theme_font_size_override("font_size", ZUI.font_size(22))
 
 func _retranslate() -> void:
 	frame.title_label.text = tr("opt_title")

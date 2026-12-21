@@ -15,6 +15,7 @@ Audio is listed in section "Audio" below (generated with lostwave; no Kenney aud
 | Sage portrait `assets/ui/sage_portrait.png`, Sage model, campfire / flame FX | Generated for this project (`scripts/world/sage_model.gd`, `flame_fx.gd`, `tools/render_portrait.gd`) | Project-original | n/a | Yes | No |
 | Hand-made props (pickups, puzzle objects, story props, crypt furniture, barrels, torch stand, lantern, thrall minion) and their 64-128 px textures: `scripts/world/prop_mesh.gd`, `prop_textures.gd`, `prop_models.gd`, baked by `tools/build_props.gd` into `assets/models/props/` | Generated for this project | Project-original | n/a | Yes | No |
 | Inventory / item icons `assets/ui/icons/icon_<id>.png` (64x64, rendered from those models by `tools/render_icons.gd`) | Generated for this project | Project-original | n/a | Yes | No |
+| Menu sounds `assets/audio/sfx/ui_move|ui_confirm|ui_back|ui_denied.ogg` (synthesised with numpy, encoded with ffmpeg/libvorbis: `tools/make_ui_sfx.py`), bandage icon `assets/ui/icons/icon_bandage.png` (`tools/make_icon_bandage.py`), menu glyphs / frame ornaments (vector drawing in `scripts/ui/zui.gd`, no art files) | Generated for this project | Project-original | n/a | Yes | No |
 | Procedural textures (dirt, cobble, road, thatch, wood, crypt stone, blood) | Generated for this project by `tools/prep_assets.py` | Project-original | n/a | Yes | No |
 | Retro post-process shader `assets/shaders/post_retro.gdshader` | Written for this project | Project-original | n/a | Yes | No |
 | GUT test framework (`addons/gut`, excluded from exports) | Tom "Butch" Wesley | MIT | https://github.com/bitwes/Gut | Yes | Keep license file |
@@ -126,3 +127,7 @@ Models (id: what it is / where it is used):
 - `silver_stake`, `salt_ring`, `fire_flask`, `iron_nails`, `scroll`: icon-only models (crafted results and notes)
 
 Icons produced (64x64 PNG): `icon_silver`, `icon_salt`, `icon_iron`, `icon_oil`, `icon_wood`, `icon_cloth`, `icon_clue_stone`, `icon_scroll`, `icon_silver_stake`, `icon_salt_ring`, `icon_fire_flask`, `icon_iron_nails`.
+
+## 5. Menu art (v0.4)
+
+Options, pause and backpack share one look defined in code (`scripts/ui/zui.gd`: palette, parchment grain, gold double border with corner brackets, glyphs for audio / video / controls / language / accessibility / bag / clues / heart / bolt ...). Fonts are Cinzel (titles) and Alegreya (text). Item icons come from section 4 plus `icon_bandage.png`. The four menu sounds are synthesised (sine / noise bursts), CC0 like the rest of the generated audio.

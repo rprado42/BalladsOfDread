@@ -41,6 +41,10 @@ Confronto final: **armadilha** (puzzle de tempo, sem combate), escolhida entre a
 - Minions: patrulha, visão e audição; o jogador se esconde, distrai ou foge. Sem animações de combate.
 - Pistas ficam em locais perigosos e liberam materiais de criação (prata, fogo, sal, ferro). A armadilha só funciona com a fraqueza correta.
 
+## Atualização v0.4 (vitais e mochila)
+- Sem combate, mas com consequência: o contato de um minion causa dano (25-35, telegrafado por 0,55 s, recarga 1,2 s); 4 golpes derrubam. Vida não regenera sozinha; a bandagem (2 panos) cura 40. Correr (Shift) gasta estamina e faz barulho, o que mantém a tensão de furtividade.
+- Mochila em grade 8x5 (estilo RE4): criar armas é uma decisão do jogador (arrastar um material sobre outro). Se o jogador chegar ao altar com os materiais certos sem ter criado nada, o altar oferece criar na hora (sem softlock).
+
 ## Minhas escolhas (confira)
 - Criatura do piloto: **Strigoi** (vampiro do folclore romeno), por combinar com camponês e vila.
 - Estilo visual: low-poly estilo PS1, com iluminação por tocha e névoa.
