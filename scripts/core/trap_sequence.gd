@@ -11,9 +11,11 @@ static func resolve(items: Array[Dictionary]) -> StringName:
 			continue
 		var recipe: StringName = it.get("name", &"")
 		if Crafting.RECIPES.has(recipe):
-			mats[Crafting.RECIPES[recipe].material] = true
-	if mats.size() >= 2:
+			var m: StringName = Crafting.RECIPES[recipe].material
+			if TRUE_WEAKNESSES.has(m):
+				mats[m] = true
+	if mats.size() >= TRUE_WEAKNESSES.size():
 		return &"win"
-	if mats.size() == 1:
+	if mats.size() >= 1:
 		return &"partial"
 	return &"fail"

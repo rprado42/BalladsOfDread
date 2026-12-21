@@ -30,6 +30,18 @@ func test_duplicate_same_material_is_partial() -> void:
 func test_unknown_item_ignored() -> void:
 	assert_eq(TrapSequence.resolve(_items([_it(&"bogus", true)])), &"fail")
 
+func test_iron_and_fire_effective_are_red_herrings() -> void:
+	assert_eq(TrapSequence.resolve(_items([_it(&"iron_nails", true), _it(&"fire_flask", true)])), &"fail")
+
+func test_silver_plus_fire_is_partial() -> void:
+	assert_eq(TrapSequence.resolve(_items([_it(&"silver_stake", true), _it(&"fire_flask", true)])), &"partial")
+
+func test_salt_plus_iron_is_partial() -> void:
+	assert_eq(TrapSequence.resolve(_items([_it(&"salt_ring", true), _it(&"iron_nails", true)])), &"partial")
+
+func test_all_four_effective_wins() -> void:
+	assert_eq(TrapSequence.resolve(_items([_it(&"silver_stake", true), _it(&"salt_ring", true), _it(&"iron_nails", true), _it(&"fire_flask", true)])), &"win")
+
 # --- crypt scene logic ---
 func _crypt() -> Crypt:
 	var c := Crypt.new()
