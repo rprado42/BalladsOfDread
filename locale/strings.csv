@@ -1,0 +1,47 @@
+keys,en,pt_BR
+menu_title,Strigoi: The Night Drinker,Strigoi: O Bebedor da Noite
+menu_new,New Game,Novo Jogo
+menu_continue,Continue,Continuar
+menu_options,Options,Opções
+menu_quit,Quit,Sair
+pause_title,Paused,Pausado
+pause_resume,Resume,Continuar
+pause_save,Save Game,Salvar Jogo
+pause_saved,Game saved.,Jogo salvo.
+pause_menu,Main Menu,Menu Principal
+opt_title,Options,Opções
+opt_language,Language,Idioma
+opt_volume,Master volume,Volume geral
+opt_mouse,Mouse sensitivity,Sensibilidade do mouse
+opt_stick,Stick sensitivity,Sensibilidade do analógico
+opt_back,Back,Voltar
+opt_controls_title,Controls,Controles
+opt_controls_text,"Keyboard: WASD move, Mouse look, E interact, Ctrl crouch, Esc pause.
+Gamepad: Left stick move, Right stick look, A interact, B crouch, Start pause.","Teclado: WASD move, Mouse olha, E interage, Ctrl agacha, Esc pausa.
+Gamepad: Analógico esquerdo move, direito olha, A interage, B agacha, Start pausa."
+sage_name,The Sage,O Sábio
+intro_1,"Come closer to the fire, child. Not too close; the dark is listening.","Chegue mais perto do fogo, criança. Não demais; a escuridão está ouvindo."
+intro_2,"I will tell you of a farmer, a village that stopped answering its doors, and a thing that fed on the silence.","Vou lhe contar sobre um camponês, uma vila que parou de abrir as portas e uma coisa que se alimentava do silêncio."
+intro_3,"He had no sword. Watch, listen, hide. Learn what the creature fears before you dare to face it.","Ele não tinha espada. Observe, escute, esconda-se. Descubra o que a criatura teme antes de ousar enfrentá-la."
+clue_silver_pistol_mark,Silver scars on the old stones. Whatever lives here has felt silver before.,Marcas de prata nas pedras velhas. O que vive aqui já sentiu a prata antes.
+clue_salt_circle_door,"A ring of salt around the door, broken from the inside. It does not like salt.","Um anel de sal ao redor da porta, rompido por dentro. Ele não gosta de sal."
+clue_iron_grave_nails,Iron nails in the graves. Old folk pinned their dead down. It proves little.,Pregos de ferro nas covas. O povo antigo prendia seus mortos. Isso prova pouco.
+clue_fire_scorched_church,"The church wall is scorched. Fire was tried, and the village still fell silent.","A parede da igreja está chamuscada. Tentaram o fogo, e a vila continuou em silêncio."
+death_hint,"Careful. Fear is a fine teacher, but a poor shield. Try again.","Cuidado. O medo é um bom professor, mas um péssimo escudo. Tente de novo."
+crypt_enter,The crypt. Cold as a held breath. Be ready before you wake what sleeps here.,A cripta. Fria como um fôlego contido. Esteja preparado antes de despertar o que dorme aqui.
+trap_missing_weakness,"You are not ready. Go back and learn what truly hurts it. Silver and salt, perhaps.","Você não está pronto. Volte e descubra o que realmente o fere. Prata e sal, talvez."
+trap_partial,"Half a plan is half a grave. One of your tools bites, the other does not. Try once more.","Meio plano é meia cova. Uma das suas ferramentas morde, a outra não. Tente mais uma vez."
+trap_too_slow,"Too slow! The moment slipped away. Breathe, and begin again.",Devagar demais! O momento escapou. Respire e recomece.
+ending_1,The door is shut. Silver and salt held where steel and prayer had failed.,A porta está selada. Prata e sal resistiram onde o aço e as preces falharam.
+ending_2,Listen. The bards are already singing it.,Escute. Os bardos já estão cantando isso.
+song_title,The Ballad of the Lantern Farmer,A Balada do Camponês da Lanterna
+song_1,"Sing low of the farmer who owned no sword,","Cantem baixo sobre o camponês que não tinha espada,"
+song_2,"Only a lamp, a pinch of salt, and a stubborn heart.","Só uma lamparina, um punhado de sal e um coração teimoso."
+song_3,"The night-drinker slept in the stone below the chapel,","O bebedor da noite dormia na pedra sob a capela,"
+song_4,Till silver and salt closed the door on its hunger.,Até que prata e sal fecharam a porta à sua fome.
+song_5,"But hear this, travelers, before you sleep tonight:","Mas ouçam, viajantes, antes de dormir esta noite:"
+song_6,"Down the river, where the reeds lean in to listen,","Rio abaixo, onde os juncos se inclinam para escutar,"
+song_7,A lantern drifts on the water and no hand holds the pole.,Uma lanterna flutua na água e nenhuma mão segura a vara.
+song_8,Whoever follows that light is not seen again.,Quem seguir essa luz não será mais visto.
+end_title,End of Chapter One,Fim do Capítulo Um
+end_back,Return to Main Menu,Voltar ao Menu Principal

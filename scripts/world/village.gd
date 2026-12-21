@@ -3,16 +3,28 @@ extends Node3D
 ## crypt door, checkpoints. Logic lives in core classes.
 
 signal enter_crypt
+signal player_died
+signal clue_found(id: StringName)
 
-var registry := ClueRegistry.new()
-var inventory: Dictionary = {}
+## Shared with the ChapterState autoload so progress survives scene changes.
+var registry: ClueRegistry:
+	get: return ChapterState.registry
+var inventory: Dictionary:
+	get: return ChapterState.inventory
 var checkpoint_pos := Vector3.ZERO
 
 @onready var player: Player = $Player
 
 func _ready() -> void:
 	checkpoint_pos = $PlayerSpawn.global_position
+	var saved_cp := get_node_or_null("Checkpoints/" + str(ChapterState.checkpoint))
+	if saved_cp != null:
+		checkpoint_pos = saved_cp.global_position
 	player.global_position = checkpoint_pos
+	for p in get_tree().get_nodes_in_group("pickup"):
+		if ChapterState.collected.has(StringName(p.name)):
+			_hide_pickup(p)
+	registry.clue_added.connect(func(id: StringName) -> void: clue_found.emit(id))
 	player.interacted.connect(_on_interacted)
 	for p in $Puzzles.get_children():
 		p.registry = registry
@@ -20,6 +32,7 @@ func _ready() -> void:
 		cp.reached.connect(activate_checkpoint)
 	for m in get_tree().get_nodes_in_group("minions"):
 		m.player = player
+		m.caught_player.connect(_on_player_caught)
 
 func _on_interacted(target: Node) -> void:
 	if target is Pickup:
@@ -37,18 +50,30 @@ func _collect(p: Pickup) -> void:
 	if p.collected:
 		return
 	p.collected = true
+	ChapterState.collected.append(StringName(p.name))
 	if p.item != &"":
-		inventory[p.item] = int(inventory.get(p.item, 0)) + 1
+		ChapterState.inventory[p.item] = int(ChapterState.inventory.get(p.item, 0)) + 1
 	if p.clue != &"":
 		registry.add(p.clue)
+	_hide_pickup(p)
+
+func _hide_pickup(p: Pickup) -> void:
+	p.collected = true
 	p.visible = false
 	p.get_node("CollisionShape3D").set_deferred("disabled", true)
 
 func activate_checkpoint(cp: Node) -> void:
 	checkpoint_pos = cp.global_position
+	ChapterState.checkpoint = StringName(cp.name)
+
+func _on_player_caught() -> void:
+	player_died.emit()
+	respawn_player()
 
 ## Death during preparation: back to last checkpoint; clues/inventory persist.
 func respawn_player() -> void:
 	player.global_position = checkpoint_pos
 	player.velocity = Vector3.ZERO
 	player.hidden = false
+	for m in get_tree().get_nodes_in_group("minions"):
+		m.reset_after_catch()

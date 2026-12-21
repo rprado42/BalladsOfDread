@@ -58,6 +58,9 @@ func test_push_step_buffer_attempts_when_full() -> void:
 	assert_true(p.is_solved)
 
 # --- village ---
+func before_each() -> void:
+	ChapterState.reset()
+
 func _village() -> Node:
 	var v: Node = load("res://scenes/village.tscn").instantiate()
 	add_child_autofree(v)

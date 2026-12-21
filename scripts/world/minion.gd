@@ -9,7 +9,13 @@ extends CharacterBody3D
 @export var hearing_range := 20.0
 @export var player_path: NodePath
 
+signal caught_player
+
+const CATCH_DISTANCE := 1.1
+const CATCH_GRACE := 3.0
+
 var brain := MinionBrain.new()
+var _grace := 0.0
 var player: Node3D
 var _noise_pos := Vector3.ZERO
 var _has_noise := false
@@ -22,6 +28,12 @@ func _ready() -> void:
 	add_to_group("minions")
 	if player_path != NodePath():
 		player = get_node_or_null(player_path)
+
+## After the player is caught and respawned: back to patrol, brief safe window.
+func reset_after_catch() -> void:
+	brain.force_patrol()
+	_has_noise = false
+	_grace = CATCH_GRACE
 
 func hear_noise(pos: Vector3, loudness: float) -> void:
 	if global_position.distance_to(pos) <= hearing_range * loudness:
@@ -44,12 +56,17 @@ func can_see(target: Node3D) -> bool:
 	return eyes.is_colliding() and eyes.get_collider() == target
 
 func _physics_process(delta: float) -> void:
-	var sees := can_see(player)
+	_grace = maxf(0.0, _grace - delta)
+	var sees := _grace <= 0.0 and can_see(player)
 	var prev := brain.state
 	var state := brain.tick(delta, sees, _noise_pos, _has_noise)
 	_has_noise = false
 	if state != prev:
 		brain.report_progress()
+	if state == &"chase" and player != null and _grace <= 0.0 and player.get("hidden") != true \
+			and global_position.distance_to(player.global_position) <= CATCH_DISTANCE:
+		caught_player.emit()
+		return
 	var target := global_position
 	var speed := walk_speed
 	match state:
@@ -63,6 +80,8 @@ func _physics_process(delta: float) -> void:
 				target = patrol_points[_patrol_i]
 				if global_position.distance_to(target) < 0.8:
 					_patrol_i = (_patrol_i + 1) % patrol_points.size()
+	if NavigationServer3D.map_get_iteration_id(agent.get_navigation_map()) == 0:
+		return  # navmap not synchronized yet (first frames)
 	agent.target_position = target
 	if state == &"search":
 		rotate_y(delta * 1.2)
