@@ -22,6 +22,8 @@ const WORLD_IDS: Array[StringName] = [
 	&"barrel", &"barrel_hide", &"torch_stand", &"note_table", &"note_wool", &"note_horse", &"board_scratch", &"board_tally",
 	&"lectern_book", &"altar", &"sigil_pedestal", &"winch", &"crypt_door", &"crypt_gate", &"lantern",
 ]
+## v0.6-B first-person parts (scripts/world/held_item_view.gd): the right forearm + fist, and the bandage roll.
+const HELD_IDS: Array[StringName] = [&"held_arm", &"held_bandage"]
 const ICON_IDS: Array[StringName] = [&"silver", &"salt", &"iron", &"oil", &"wood", &"cloth", &"clue_stone", &"scroll",
 	&"silver_stake", &"salt_ring", &"fire_flask", &"iron_nails"]
 
@@ -29,6 +31,7 @@ static func all_ids() -> Array[StringName]:
 	var out: Array[StringName] = []
 	out.append_array(WORLD_IDS)
 	out.append_array(CRAFTED_IDS)
+	out.append_array(HELD_IDS)
 	out.append(&"scroll")
 	out.append_array(CreatureModels.all_ids())  # articulated thrall / Strigoi parts
 	return out
@@ -75,6 +78,8 @@ static func build(id: StringName) -> PropMesh:
 		&"fire_flask": _fire_flask(m)
 		&"iron_nails": _iron_nails(m)
 		&"scroll": _scroll(m)
+		&"held_arm": _held_arm(m)
+		&"held_bandage": _held_bandage(m)
 		_: push_error("unknown prop " + str(id))
 	return m
 
@@ -277,6 +282,25 @@ static func _iron_nails(m: PropMesh) -> void:
 		_nail(m, Vector3(cos(a) * 0.012, 0.0, sin(a) * 0.012), Vector3(cos(a) * 0.09, 0.9, sin(a) * 0.09), 0.3)
 	m.ring(&"rope", Vector3(0, 0.1, 0), Vector3.UP, 0.04, 0.011, 8, 4)
 	m.ring(&"rope", Vector3(0, 0.17, 0), Vector3.UP, 0.044, 0.01, 8, 4)
+
+## Right forearm + fist for the first-person view: the fist is at the origin, the sleeve runs back along +Z.
+static func _held_arm(m: PropMesh) -> void:
+	m.tube(&"burlap", Vector3(0, 0, 0.1), Vector3(0, 0, 0.75), 0.052, 0.075, 8, &"burlap", true, 0.3)  # linen sleeve
+	m.tube(&"leather", Vector3(0, 0, 0.1), Vector3(0, 0, 0.17), 0.058, 0.058, 8, &"leather", true, 0.3)  # cuff strap
+	m.box(&"skin", Vector3(0.085, 0.07, 0.1), Vector3(0, 0, 0.03), 0.3)  # back of the hand
+	for k in 4:  # curled fingers
+		var x := -0.032 + 0.0213 * k
+		m.box(&"skin", Vector3(0.021, 0.028, 0.065), Vector3(x, -0.026, -0.045), 0.2)
+		m.box(&"skin", Vector3(0.02, 0.05, 0.026), Vector3(x, -0.052, -0.07), 0.2)
+	m.at(Vector3(0.048, 0.0, -0.01), Vector3(0, -25, -20))
+	m.box(&"skin", Vector3(0.026, 0.026, 0.07), Vector3(0, 0, -0.03), 0.2)  # thumb
+	m.pop()
+
+static func _held_bandage(m: PropMesh) -> void:
+	m.tube(&"cloth_stained", Vector3(-0.09, 0, 0), Vector3(0.09, 0, 0), 0.065, 0.065, 10, &"cloth_stained", true, 0.3)
+	m.tube(&"pine", Vector3(-0.1, 0, 0), Vector3(0.1, 0, 0), 0.014, 0.014, 6)
+	m.ring(&"rope", Vector3(0.05, 0, 0), Vector3.RIGHT, 0.068, 0.008, 10, 4)
+	m.box(&"cloth_stained", Vector3(0.17, 0.006, 0.12), Vector3(0.0, -0.062, 0.1), 0.3)  # the loose end
 
 static func _scroll(m: PropMesh) -> void:
 	m.at(Vector3(0, 0.06, 0))

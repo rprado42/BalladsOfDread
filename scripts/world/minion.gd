@@ -11,6 +11,8 @@ extends CharacterBody3D
 
 signal caught_player
 signal state_changed(prev: StringName, new: StringName)
+signal damaged(amount: float, killed: bool)  # the player (or fire / caltrops) hurt this minion
+signal died_signal(minion: Minion)
 
 const CATCH_GRACE := 3.0  # seconds after a respawn during which minions cannot see or hit the player
 
@@ -27,11 +29,20 @@ var variant: StringName = &""  # farmer | miller | acolyte (by sibling index whe
 var rig: CreatureRig
 var _strike_t := 0.0
 var _stagger_t := 0.0
+var _stagger_total := CreatureAnim.STAGGER_TIME
 var _flinch_t := 0.0
 var _stun_left := 0.0
 var _mutter_t := 0.0
 var _last_pos := Vector3.ZERO
 var _at_spot := false
+var health: MinionHealth = MinionHealth.new()  # v0.6-B: can be hurt and killed (see WeaponRules)
+var dead := false
+var _knock := Vector3.ZERO
+var _scare_t := 0.0
+var _scare_from := Vector3.ZERO
+var _fire_fx: Node3D
+var _death_t := 0.0
+const KNOCK_DECAY := 14.0
 
 @onready var agent: NavigationAgent3D = $NavigationAgent3D
 @onready var eyes: RayCast3D = $Eyes
@@ -43,6 +54,8 @@ func _ready() -> void:
 	if player_path != NodePath():
 		player = get_node_or_null(player_path)
 	_build_rig()
+	health = MinionHealth.for_variant(variant)
+	collision_mask |= WeaponRules.SALT_LAYER  # salt rings are walls to minions only
 	state_changed.connect(_on_voice_state)
 	_mutter_t = _rng.randf_range(6.0, 20.0)
 	_last_pos = global_position
@@ -88,15 +101,140 @@ func _on_voice_state(prev: StringName, new: StringName) -> void:
 				voice(&"growl")
 
 ## Knocked off balance (e.g. by a trap or a thrown object): staggers for `seconds`, cannot attack or move.
-func stun(seconds := 1.2) -> void:
+func stun(seconds := 1.2, vocal := true) -> void:
 	_stun_left = seconds
-	_stagger_t = CreatureAnim.STAGGER_TIME
+	_stagger_total = minf(CreatureAnim.STAGGER_TIME, maxf(seconds, 0.3))
+	_stagger_t = _stagger_total
 	attack.reset()
-	voice(&"screech")
+	if vocal:
+		voice(&"screech")
 
 func flinch() -> void:
 	if _flinch_t <= 0.0:
 		_flinch_t = CreatureAnim.FLINCH_TIME
+
+## ---- v0.6-B defensive combat ----
+## A blow lands. Returns true when it kills. `knockback` = push speed (m/s) away from `from`, `stagger` = seconds it
+## cannot act (this interrupts a windup). A hurt minion always knows where the player is.
+func take_damage(amount: float, from: Vector3, knockback := 0.0, stagger := 0.0, vocal := true) -> bool:
+	if dead:
+		return false
+	var applied := health.damage(amount)
+	AudioManager.play_sfx(&"impact", global_position + Vector3.UP * 1.2, -4.0, &"SFX", _rng.randf_range(0.7, 0.85))
+	CombatFx.hit_burst(self, global_position + Vector3.UP * 1.2)
+	damaged.emit(applied, health.dead)
+	if health.dead:
+		_knock = _away(from) * knockback
+		die()
+		return true
+	if knockback > 0.0:
+		_knock = _away(from) * knockback
+	if stagger > 0.0:
+		stun(stagger, false)
+	else:
+		flinch()
+	if vocal:
+		voice(&"hiss")
+	if player != null and brain.state != &"chase" and not (player.get("hidden") == true):
+		var prev := brain.state
+		brain.notice_player(player.global_position)
+		_emit_if_changed(prev)
+	return false
+
+func _away(from: Vector3) -> Vector3:
+	var v := global_position - from
+	v.y = 0.0
+	return v.normalized() if v.length() > 0.01 else -global_transform.basis.z
+
+## Unarmed shove: pushes back, breaks a windup, no damage.
+func shove(from: Vector3, force := WeaponRules.SHOVE_KNOCKBACK) -> void:
+	if dead:
+		return
+	_knock = _away(from) * force
+	attack.reset()
+	attack.delay(0.5)  # it needs a moment to come back at the player
+	flinch()
+	voice(&"hiss")
+	AudioManager.play_sfx(&"impact", global_position + Vector3.UP * 1.0, -9.0, &"SFX", 1.3)
+
+func ignite(seconds := WeaponRules.BURN_TIME) -> void:
+	if dead:
+		return
+	var was := health.is_burning()
+	health.ignite(seconds)
+	if not was:
+		voice(&"screech")
+	_set_fire_fx(true)
+
+## Runs away from `from` for a while (fire, salt).
+func scare(from: Vector3, seconds := WeaponRules.SCARE_TIME) -> void:
+	if dead:
+		return
+	_scare_from = from
+	_scare_t = maxf(_scare_t, seconds)
+	attack.reset()
+	_stun_left = 0.0
+
+func slow(factor: float, seconds: float) -> void:
+	health.slow(factor, seconds)
+
+func is_scared() -> bool:
+	return _scare_t > 0.0
+
+func _set_fire_fx(on: bool) -> void:
+	if on and _fire_fx == null:
+		_fire_fx = FlameFX.build(0.45, false, 0.6)
+		_fire_fx.name = "BurnFx"
+		_fire_fx.position = Vector3(0, 0.5, 0)
+		add_child(_fire_fx)
+	elif not on and _fire_fx != null:
+		_fire_fx.queue_free()
+		_fire_fx = null
+
+func die() -> void:
+	if dead:
+		return
+	dead = true
+	var prev := brain.state
+	brain.force_patrol()
+	attack.reset()
+	if prev != brain.state:
+		state_changed.emit(prev, brain.state)  # the chase music stops
+	remove_from_group("minions")
+	collision_layer = 0
+	set_physics_process(true)  # the collapse animation runs even if the brain had been switched off
+	_set_fire_fx(false)
+	_stun_left = 0.0
+	_scare_t = 0.0
+	_death_t = 0.0
+	voice(&"growl")
+	AudioManager.play_sfx(&"hide_barrel_thud", global_position, -6.0, &"SFX", 0.7)  # placeholder: the body hitting the ground
+	died_signal.emit(self)
+
+func _apply_knock(delta: float) -> void:
+	velocity = _knock
+	_knock = _knock.move_toward(Vector3.ZERO, KNOCK_DECAY * delta)
+	if velocity.length() > 0.05:
+		move_and_slide()
+
+func _animate_death(delta: float) -> void:
+	_death_t += delta
+	velocity = _knock
+	_knock = _knock.move_toward(Vector3.ZERO, KNOCK_DECAY * delta)
+	if velocity.length() > 0.05:
+		move_and_slide()
+	if rig == null:
+		return
+	if _death_t < 0.05:
+		rig.set_mode(&"stagger")
+		rig.u = 0.0
+	rig.update(delta, 0.0)
+	var f := clampf(_death_t / 0.85, 0.0, 1.0)
+	var fall := f * f * (3.0 - 2.0 * f)
+	rig.rotation.x = lerpf(0.0, PI * 0.5, fall)  # collapses onto its back
+	rig.position.y = lerpf(0.0, 0.14, fall)
+	if _death_t > 2.0:
+		set_physics_process(false)
 
 ## A hiding spot was entered (called by HidingSpot BEFORE the player's state changes). Did this minion see it?
 func on_player_hid(spot_pos: Vector3, player_pos: Vector3, roll: float) -> void:
@@ -165,6 +303,9 @@ func can_see(target: Node3D) -> bool:
 	return eyes.is_colliding() and eyes.get_collider() == target
 
 func _physics_process(delta: float) -> void:
+	if dead:
+		_animate_death(delta)
+		return
 	_think(delta)
 	_animate(delta)
 
@@ -178,10 +319,30 @@ func _think(delta: float) -> void:
 	_strike_t = maxf(0.0, _strike_t - delta)
 	_flinch_t = maxf(0.0, _flinch_t - delta)
 	_stagger_t = maxf(0.0, _stagger_t - delta)
+	var dot := health.tick(delta)
+	if dot > 0.0 and health.dead:
+		damaged.emit(dot, true)
+		die()
+		return
+	if _fire_fx != null and not health.is_burning():
+		_set_fire_fx(false)
 	if _stun_left > 0.0:
 		_stun_left -= delta
-		velocity = Vector3.ZERO
+		_apply_knock(delta)
 		return
+	if _scare_t > 0.0:
+		_scare_t -= delta
+		attack.reset()
+		var away := _away(_scare_from)
+		velocity = away * chase_speed * health.speed_scale() + _knock
+		_knock = _knock.move_toward(Vector3.ZERO, KNOCK_DECAY * delta)
+		look_at(global_position + away, Vector3.UP)
+		move_and_slide()
+		return
+	if _knock.length() > 0.05:  # pushed by a blow / shove: slides back, whatever it was doing
+		velocity = _knock
+		move_and_slide()
+		_knock = _knock.move_toward(Vector3.ZERO, KNOCK_DECAY * delta)
 	var p_hidden: bool = player != null and player.get("hidden") == true
 	# a hidden player is never a valid target: no sight, no chase, no attack (HideRules)
 	var sees := _grace <= 0.0 and not p_hidden and can_see(player)
@@ -214,13 +375,13 @@ func _think(delta: float) -> void:
 			_mutter_t = _rng.randf_range(12.0, 30.0)
 			AudioManager.play_sfx(&"minion_growl", global_position + Vector3.UP * 1.4, -14.0, &"SFX", _rng.randf_range(0.8, 0.95))
 	var target := global_position
-	var speed := walk_speed
+	var speed := walk_speed * health.speed_scale()
 	_at_spot = false
 	match state:
 		&"chase":
 			# never homes in on a player it cannot see: it runs to the last place it saw them
 			target = player.global_position if sees else brain.last_seen
-			speed = chase_speed
+			speed = chase_speed * health.speed_scale()
 		&"investigate":
 			target = brain.last_noise
 		&"check_hide":
@@ -291,7 +452,7 @@ func _animate(delta: float) -> void:
 	var u := 0.0
 	if _stagger_t > 0.0:
 		mode = &"stagger"
-		u = 1.0 - _stagger_t / CreatureAnim.STAGGER_TIME
+		u = 1.0 - _stagger_t / _stagger_total
 	elif _strike_t > 0.0:
 		mode = &"strike"
 		u = 1.0 - _strike_t / CreatureAnim.STRIKE_TIME

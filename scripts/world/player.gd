@@ -44,6 +44,7 @@ var _crouching := false
 var _flicker_t := 0.0
 var _steps := FootstepTimer.new()
 var _noise := NoiseEmitter.new()
+var combat: PlayerCombat  # v0.6-B: hotbar input, strikes, throws, shove (see PlayerCombat)
 
 @onready var head: Node3D = $Head
 @onready var camera: Camera3D = $Head/Camera3D
@@ -59,6 +60,9 @@ func _ready() -> void:
 	sensor = InteractionSensor.new()
 	sensor.name = "InteractionSensor"
 	add_child(sensor)
+	combat = PlayerCombat.new()
+	combat.name = "PlayerCombat"
+	add_child(combat)
 	ray.target_position = Vector3(0, 0, -interact_distance)
 	head.position.y = STAND_HEIGHT
 	_flicker_t = randf() * 10.0
@@ -94,6 +98,8 @@ func set_input_device(kind: StringName) -> void:
 	Input.mouse_mode = Input.MOUSE_MODE_CAPTURED if kind == &"keyboard" else Input.MOUSE_MODE_HIDDEN
 
 func _unhandled_input(event: InputEvent) -> void:
+	if combat != null and combat.handle_input(event):
+		return  # hotbar / use / shove consumed it (a held item takes the left click away from interact)
 	if event is InputEventMouseMotion:
 		if input_device != &"keyboard":
 			set_input_device(&"keyboard")
