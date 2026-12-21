@@ -47,14 +47,22 @@ func _on_interacted(target: Node) -> void:
 		if pz != null:
 			pz.push_step(target.step_id)
 	elif target.is_in_group("crypt_door"):
+		AudioManager.play_sfx(&"door_open")
 		enter_crypt.emit()
 	elif target.get_parent() is HidingSpot:
-		target.get_parent().toggle(player)
+		var spot: HidingSpot = target.get_parent()
+		spot.toggle(player)
+		if spot.occupied:
+			AudioManager.play_sfx(&"hide_barrel")
+			AudioManager.play_sfx(&"hide_barrel_thud", null, -6.0)
+		else:
+			AudioManager.play_sfx(&"creak", null, -8.0)
 
 func _collect(p: Pickup) -> void:
 	if p.collected:
 		return
 	p.collected = true
+	AudioManager.play_sfx(&"pickup")
 	ChapterState.collected.append(StringName(p.name))
 	if p.item != &"":
 		ChapterState.inventory[p.item] = int(ChapterState.inventory.get(p.item, 0)) + 1

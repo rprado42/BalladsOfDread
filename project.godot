@@ -10,6 +10,7 @@ run/main_scene="res://scenes/main_menu.tscn"
 [autoload]
 
 ChapterState="*res://scripts/core/chapter_state.gd"
+AudioManager="*res://scripts/core/audio_manager.gd"
 
 [display]
 

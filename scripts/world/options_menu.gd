@@ -9,6 +9,10 @@ var _lang_label: Label
 var _lang: OptionButton
 var _vol_label: Label
 var _vol: HSlider
+var _music_label: Label
+var _music: HSlider
+var _sfx_label: Label
+var _sfx: HSlider
 var _mouse_label: Label
 var _mouse: HSlider
 var _stick_label: Label
@@ -47,6 +51,14 @@ func _ready() -> void:
 	box.add_child(_vol_label)
 	_vol = _slider(0.0, 1.0, 0.05, GameSettings.volume, _on_volume)
 	box.add_child(_vol)
+	_music_label = Label.new()
+	box.add_child(_music_label)
+	_music = _slider(0.0, 1.0, 0.05, GameSettings.music_volume, _on_music)
+	box.add_child(_music)
+	_sfx_label = Label.new()
+	box.add_child(_sfx_label)
+	_sfx = _slider(0.0, 1.0, 0.05, GameSettings.sfx_volume, _on_sfx)
+	box.add_child(_sfx)
 	_mouse_label = Label.new()
 	box.add_child(_mouse_label)
 	_mouse = _slider(0.0005, 0.01, 0.0005, GameSettings.mouse_sensitivity, _on_mouse)
@@ -77,6 +89,8 @@ func _retranslate() -> void:
 	_title.text = tr("opt_title")
 	_lang_label.text = tr("opt_language")
 	_vol_label.text = tr("opt_volume")
+	_music_label.text = tr("opt_music")
+	_sfx_label.text = tr("opt_sfx")
 	_mouse_label.text = tr("opt_mouse")
 	_stick_label.text = tr("opt_stick")
 	_controls.text = "%s\n%s" % [tr("opt_controls_title"), tr("opt_controls_text")]
@@ -89,6 +103,14 @@ func _on_lang(idx: int) -> void:
 
 func _on_volume(v: float) -> void:
 	GameSettings.volume = v
+	GameSettings.apply()
+
+func _on_music(v: float) -> void:
+	GameSettings.music_volume = v
+	GameSettings.apply()
+
+func _on_sfx(v: float) -> void:
+	GameSettings.sfx_volume = v
 	GameSettings.apply()
 
 func _on_mouse(v: float) -> void:

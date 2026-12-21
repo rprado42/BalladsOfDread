@@ -40,12 +40,16 @@ func interact_lure() -> bool:
 	return _step(&"lure", &"activate", ACTIVATE_WINDOW)
 
 func interact_activate() -> bool:
-	return _step(&"activate", &"close", CLOSE_WINDOW)
+	var ok := _step(&"activate", &"close", CLOSE_WINDOW)
+	if ok:
+		AudioManager.play_sfx(&"trap_trigger")
+	return ok
 
 func interact_close() -> bool:
 	if stage != &"close":
 		return false
 	stage = &"won"
+	AudioManager.play_sfx(&"impact")
 	trap_won.emit()
 	return true
 
@@ -60,6 +64,7 @@ func advance(delta: float) -> void:
 func leave() -> void:
 	if can_leave():
 		stage = &"idle"
+		AudioManager.play_sfx(&"door_close")
 		leave_requested.emit()
 
 func _step(from: StringName, to: StringName, window: float) -> bool:

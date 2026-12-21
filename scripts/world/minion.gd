@@ -10,6 +10,7 @@ extends CharacterBody3D
 @export var player_path: NodePath
 
 signal caught_player
+signal state_changed(prev: StringName, new: StringName)
 
 const CATCH_DISTANCE := 1.1
 const CATCH_GRACE := 3.0
@@ -26,12 +27,16 @@ var _patrol_i := 0
 
 func _ready() -> void:
 	add_to_group("minions")
+	AudioManager.watch_minion(self)
 	if player_path != NodePath():
 		player = get_node_or_null(player_path)
 
 ## After the player is caught and respawned: back to patrol, brief safe window.
 func reset_after_catch() -> void:
+	var prev := brain.state
 	brain.force_patrol()
+	if prev != brain.state:
+		state_changed.emit(prev, brain.state)
 	_has_noise = false
 	_grace = CATCH_GRACE
 
@@ -63,6 +68,7 @@ func _physics_process(delta: float) -> void:
 	_has_noise = false
 	if state != prev:
 		brain.report_progress()
+		state_changed.emit(prev, state)
 	if state == &"chase" and player != null and _grace <= 0.0 and player.get("hidden") != true \
 			and global_position.distance_to(player.global_position) <= CATCH_DISTANCE:
 		caught_player.emit()

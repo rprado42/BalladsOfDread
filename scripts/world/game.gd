@@ -29,6 +29,7 @@ func _ready() -> void:
 	GameSettings.load_settings()
 	GameSettings.apply()
 	_build_ui()
+	narrator.line_started.connect(AudioManager.on_narrator_line)
 	var intro := ChapterState.pending_intro
 	ChapterState.pending_intro = false
 	enter_village()
@@ -115,6 +116,7 @@ func _swap_level(scene_path: String, setup: Callable = Callable()) -> Node:
 	if p != null:
 		GameSettings.apply_to_player(p)
 	Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
+	AudioManager.enter_level(&"crypt" if scene_path == CRYPT_SCENE else &"village")
 	return level
 
 func enter_village() -> void:
@@ -125,7 +127,10 @@ func enter_village() -> void:
 		v.clue_found.connect(func(id: StringName) -> void: narrator.hint(StringName("clue_" + str(id)))))
 
 func enter_crypt() -> void:
+	var crafted_before := ChapterState.crafted.size()
 	ChapterState.craft_all()
+	if ChapterState.crafted.size() > crafted_before:
+		AudioManager.play_sfx(&"craft")
 	ChapterState.checkpoint = &"CP_Crypt"
 	_swap_level(CRYPT_SCENE, func(c: Node) -> void:
 		c.items = ChapterState.crafted_items()
@@ -133,8 +138,12 @@ func enter_crypt() -> void:
 		c.leave_requested.connect(enter_village)
 		c.trap_won.connect(_on_trap_won))
 	narrator.hint(&"crypt_enter")
+	AudioManager.play_sfx(&"torch_ignite", null, -6.0)
+	AudioManager.play_sfx(&"whisper", null, -10.0)
 
 func _on_player_died() -> void:
+	AudioManager.play_sfx(&"impact", null, -4.0)
+	AudioManager.play_sfx(&"whisper", null, -8.0)
 	narrator.hint(&"death_hint")
 	_fade.modulate.a = 1.0
 	create_tween().tween_property(_fade, "modulate:a", 0.0, 1.2)

@@ -18,6 +18,8 @@ var input_device: StringName = &"keyboard"
 var _pitch := 0.0
 var _crouching := false
 var _flicker_t := 0.0
+var _steps := FootstepTimer.new()
+var _noise := NoiseEmitter.new()
 
 @onready var head: Node3D = $Head
 @onready var camera: Camera3D = $Head/Camera3D
@@ -25,6 +27,8 @@ var _flicker_t := 0.0
 @onready var ray: RayCast3D = $Head/Camera3D/InteractRay
 
 func _ready() -> void:
+	add_to_group("player")
+	add_child(_noise)
 	ray.target_position = Vector3(0, 0, -interact_distance)
 	head.position.y = STAND_HEIGHT
 	_flicker_t = randf() * 10.0
@@ -73,7 +77,22 @@ func _physics_process(delta: float) -> void:
 	velocity.x = wish.x * speed
 	velocity.z = wish.z * speed
 	velocity.y = 0.0 if is_on_floor() else velocity.y - GRAVITY * delta
+	var before := global_position
 	move_and_slide()
+	var moved := Vector2(global_position.x - before.x, global_position.z - before.z).length()
+	if _steps.advance(moved, _crouching, is_on_floor()) and not hidden:
+		_footstep()
+
+func _footstep() -> void:
+	var collider: Object = null
+	for i in get_slide_collision_count():
+		var c := get_slide_collision(i)
+		if c.get_normal().y > 0.7:
+			collider = c.get_collider()
+			break
+	var surface := AudioCatalog.surface_of(collider, AudioManager.default_surface)
+	AudioManager.play_footstep(surface, _crouching)
+	_noise.emit_at(global_position, FootstepTimer.loudness(_crouching))
 
 func _process(delta: float) -> void:
 	_flicker_t += delta

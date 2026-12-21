@@ -90,3 +90,5 @@ journal_title,Journal,Diário
 journal_empty,Nothing written yet.,Nada escrito ainda.
 journal_close,J to close,J para fechar
 journal_goal,Current goal,Objetivo atual
+opt_music,Music volume,Volume da música
+opt_sfx,Effects volume,Volume dos efeitos

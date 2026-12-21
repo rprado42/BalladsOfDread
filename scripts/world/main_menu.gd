@@ -18,6 +18,8 @@ func _ready() -> void:
 	GameSettings.load_settings()
 	GameSettings.apply()
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
+	AudioManager.reset_session()
+	AudioManager.enter_level(&"menu")
 	set_anchors_preset(Control.PRESET_FULL_RECT)
 	# fogged night village behind the UI (3D renders in the root viewport under the canvas)
 	add_child(BACKDROP.instantiate())
