@@ -205,6 +205,7 @@ func _to_menu() -> void:
 
 # ---------- ui ----------
 func _build_ui() -> void:
+	add_child(PostFX.new())  # retro pixelation/grain, below the HUD layer
 	_ui = CanvasLayer.new()
 	_ui.layer = 10
 	add_child(_ui)
@@ -240,10 +241,13 @@ func _build_ui() -> void:
 	var center := CenterContainer.new()
 	center.set_anchors_preset(Control.PRESET_FULL_RECT)
 	_pause_root.add_child(center)
+	var pause_panel := PanelContainer.new()
+	center.add_child(pause_panel)
 	_pause_box = VBoxContainer.new()
 	_pause_box.custom_minimum_size = Vector2(320, 0)
-	center.add_child(_pause_box)
+	pause_panel.add_child(_pause_box)
 	_pause_title = Label.new()
+	_pause_title.theme_type_variation = &"SubtitleLabel"
 	_pause_title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_pause_box.add_child(_pause_title)
 	_btns.resume = _mk_btn(_pause_box, func() -> void: set_paused(false))
@@ -265,7 +269,8 @@ func _build_ui() -> void:
 	var ebox := VBoxContainer.new()
 	ec.add_child(ebox)
 	_end_title = Label.new()
-	_end_title.add_theme_font_size_override("font_size", 28)
+	_end_title.theme_type_variation = &"SubtitleLabel"
+	_end_title.add_theme_font_size_override("font_size", 32)
 	ebox.add_child(_end_title)
 	_end_btn = _mk_btn(ebox, _to_menu)
 

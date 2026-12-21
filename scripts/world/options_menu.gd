@@ -17,7 +17,7 @@ var _controls: Label
 var _back: Button
 
 func _ready() -> void:
-	set_anchors_preset(Control.PRESET_FULL_RECT)
+	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	var bg := ColorRect.new()
 	bg.color = Color(0, 0, 0, 0.88)
 	bg.set_anchors_preset(Control.PRESET_FULL_RECT)
@@ -25,11 +25,14 @@ func _ready() -> void:
 	var center := CenterContainer.new()
 	center.set_anchors_preset(Control.PRESET_FULL_RECT)
 	add_child(center)
+	var panel := PanelContainer.new()
+	center.add_child(panel)
 	var box := VBoxContainer.new()
 	box.custom_minimum_size = Vector2(520, 0)
 	box.add_theme_constant_override("separation", 8)
-	center.add_child(box)
+	panel.add_child(box)
 	_title = Label.new()
+	_title.theme_type_variation = &"SubtitleLabel"
 	_title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	box.add_child(_title)
 	_lang_label = Label.new()

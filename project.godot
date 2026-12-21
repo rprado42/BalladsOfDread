@@ -3,7 +3,7 @@ config_version=5
 
 [application]
 
-config/name="Piloto Strigoi"
+config/name="Ballads of Dread"
 config/features=PackedStringArray("4.3", "GL Compatibility")
 run/main_scene="res://scenes/main_menu.tscn"
 
@@ -19,6 +19,10 @@ window/size/viewport_height=720
 [editor_plugins]
 
 enabled=PackedStringArray("res://addons/gut/plugin.cfg")
+
+[gui]
+
+theme/custom="res://assets/ui/theme.tres"
 
 [input]
 

@@ -4,7 +4,10 @@ extends Control
 const GAME_SCENE := "res://scenes/game.tscn"
 const INTRO_SCENE := "res://scenes/intro.tscn"
 
+const BACKDROP := preload("res://scenes/menu_backdrop.tscn")
+
 var _title: Label
+var _subtitle: Label
 var _new: Button
 var _continue: Button
 var _options: Button
@@ -16,27 +19,74 @@ func _ready() -> void:
 	GameSettings.apply()
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 	set_anchors_preset(Control.PRESET_FULL_RECT)
-	var bg := ColorRect.new()
-	bg.color = Color(0.03, 0.02, 0.03)
-	bg.set_anchors_preset(Control.PRESET_FULL_RECT)
-	add_child(bg)
-	var center := CenterContainer.new()
-	center.set_anchors_preset(Control.PRESET_FULL_RECT)
-	add_child(center)
-	var box := VBoxContainer.new()
-	box.custom_minimum_size = Vector2(360, 0)
-	box.add_theme_constant_override("separation", 10)
-	center.add_child(box)
+	# fogged night village behind the UI (3D renders in the root viewport under the canvas)
+	add_child(BACKDROP.instantiate())
+	add_child(PostFX.new())
+	var shade := ColorRect.new()  # darkens the left side so the title reads
+	shade.set_anchors_preset(Control.PRESET_FULL_RECT)
+	shade.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var grad := Gradient.new()
+	grad.set_color(0, Color(0, 0, 0, 0.78))
+	grad.set_color(1, Color(0, 0, 0, 0.0))
+	var gt := GradientTexture2D.new()
+	gt.gradient = grad
+	gt.fill_from = Vector2(0, 0.5)
+	gt.fill_to = Vector2(0.75, 0.5)
+	var shade_tex := TextureRect.new()
+	shade_tex.texture = gt
+	shade_tex.set_anchors_preset(Control.PRESET_FULL_RECT)
+	shade_tex.stretch_mode = TextureRect.STRETCH_SCALE
+	shade_tex.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(shade_tex)
+	var margin := MarginContainer.new()
+	margin.set_anchors_preset(Control.PRESET_FULL_RECT)
+	margin.add_theme_constant_override("margin_left", 72)
+	margin.add_theme_constant_override("margin_top", 56)
+	margin.add_theme_constant_override("margin_bottom", 40)
+	add_child(margin)
+	var col := VBoxContainer.new()
+	col.alignment = BoxContainer.ALIGNMENT_BEGIN
+	margin.add_child(col)
 	_title = Label.new()
-	_title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_title.add_theme_font_size_override("font_size", 32)
-	box.add_child(_title)
+	_title.theme_type_variation = &"TitleLabel"
+	_title.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_title.custom_minimum_size = Vector2(640, 0)
+	col.add_child(_title)
+	_subtitle = Label.new()
+	_subtitle.theme_type_variation = &"SubtitleLabel"
+	col.add_child(_subtitle)
+	var gap := Control.new()
+	gap.custom_minimum_size = Vector2(0, 48)
+	col.add_child(gap)
+	var box := VBoxContainer.new()
+	box.custom_minimum_size = Vector2(340, 0)
+	box.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+	box.add_theme_constant_override("separation", 6)
+	col.add_child(box)
+	var fill := Control.new()
+	fill.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	col.add_child(fill)
+	var credit := Label.new()
+	credit.text = "Art: Quaternius, Kenney (CC0)  -  v0.2"
+	credit.modulate.a = 0.45
+	col.add_child(credit)
+	_fade_in()
 	_new = _button(box, _on_new)
 	_continue = _button(box, _on_continue)
 	_options = _button(box, _on_options)
 	_quit = _button(box, func(): get_tree().quit())
 	_retranslate()
 	_new.grab_focus()
+
+func _fade_in() -> void:
+	var black := ColorRect.new()
+	black.color = Color.BLACK
+	black.set_anchors_preset(Control.PRESET_FULL_RECT)
+	black.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(black)
+	var tw := create_tween()
+	tw.tween_property(black, "color:a", 0.0, 1.8)
+	tw.tween_callback(black.queue_free)
 
 func _button(parent: Node, cb: Callable) -> Button:
 	var b := Button.new()
@@ -46,6 +96,7 @@ func _button(parent: Node, cb: Callable) -> Button:
 
 func _retranslate() -> void:
 	_title.text = tr("menu_title")
+	_subtitle.text = tr("menu_subtitle")
 	_new.text = tr("menu_new")
 	_continue.text = tr("menu_continue")
 	_continue.disabled = not ChapterState.has_save()
