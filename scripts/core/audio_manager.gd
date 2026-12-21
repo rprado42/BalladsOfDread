@@ -26,6 +26,9 @@ var _heart: AudioStreamPlayer
 var _heart_t := 0.0
 var _rng := RandomNumberGenerator.new()
 var _last_step := 0
+var hide_inside := false  # the player is inside a hiding spot: muffled mix, heartbeat up (see set_hide_state)
+var hide_holding := false  # ... and is holding their breath: heartbeat damped
+var _muffle: AudioEffectLowPassFilter
 var heart_boost := 0.0  # 0..1, set to 1 when the player is hurt; decays over HEART_BOOST_TIME seconds
 const HEART_BOOST_TIME := 4.0
 
@@ -51,6 +54,7 @@ func _make_player(bus: StringName) -> AudioStreamPlayer:
 ## Called when the scene changes: &"menu", &"village" or &"crypt".
 func enter_level(p_level: StringName) -> void:
 	level = p_level
+	set_hide_state(false, false)
 	director.clear_chasers()
 	stop_ambience()
 	match p_level:
@@ -133,7 +137,7 @@ func on_minion_state(prev: StringName, new: StringName, m: Node) -> void:
 
 # ---------- SFX ----------
 ## One-shot. `position` (Vector3) makes it 3D; null plays it flat. Returns false if unknown.
-func play_sfx(name: StringName, position: Variant = null, volume_db := 0.0, bus: StringName = &"SFX") -> bool:
+func play_sfx(name: StringName, position: Variant = null, volume_db := 0.0, bus: StringName = &"SFX", pitch := 1.0) -> bool:
 	var s := AudioCatalog.stream(name)
 	if s == null:
 		return false
@@ -143,6 +147,7 @@ func play_sfx(name: StringName, position: Variant = null, volume_db := 0.0, bus:
 		p3.stream = s
 		p3.bus = bus
 		p3.volume_db = volume_db
+		p3.pitch_scale = pitch
 		p3.unit_size = 8.0
 		p3.max_distance = 50.0
 		add_child(p3)
@@ -154,6 +159,7 @@ func play_sfx(name: StringName, position: Variant = null, volume_db := 0.0, bus:
 		p.stream = s
 		p.bus = bus
 		p.volume_db = volume_db
+		p.pitch_scale = pitch
 		add_child(p)
 		p.finished.connect(p.queue_free)
 		p.play()
@@ -203,6 +209,21 @@ func _play_scheduled(name: StringName) -> void:
 	var db := -10.0 if name == &"whisper" else -4.0
 	play_sfx(name, pos, db, &"Ambience")
 
+# ---------- hiding ----------
+## Called every frame by the Player while hidden. Inside a spot everything is muffled (low-pass on Master) and the
+## heartbeat is up; holding breath damps the heart.
+func set_hide_state(inside: bool, holding: bool) -> void:
+	if inside == hide_inside and holding == hide_holding:
+		return
+	hide_inside = inside
+	hide_holding = holding
+	if _muffle == null:
+		_muffle = AudioEffectLowPassFilter.new()
+		_muffle.cutoff_hz = 20500.0
+		AudioServer.add_bus_effect(0, _muffle)
+	var tw := create_tween()
+	tw.tween_property(_muffle, "cutoff_hz", 1300.0 if inside else 20500.0, 0.35)
+
 # ---------- heartbeat ----------
 func _process(delta: float) -> void:
 	if scheduler != null:
@@ -232,6 +253,10 @@ func _update_heartbeat() -> void:
 	if pain > 0.0:  # hurt / nearly dead: the heart pounds regardless of minion distance
 		target = maxf(target, lerpf(-22.0, -3.0, pain))
 		mix.pitch_scale = maxf(mix.pitch_scale, lerpf(1.0, 1.6, pain))
+	if hide_inside:  # hearing your own heart in the barrel; holding breath calms it
+		target = maxf(target, -9.0 if not hide_holding else -24.0)
+		if hide_holding:
+			target = minf(target, -18.0)
 	_heart.volume_db = lerpf(_heart.volume_db, target, 0.35)
 	_heart.pitch_scale = lerpf(_heart.pitch_scale, mix.pitch_scale, 0.35)
 	if target > -50.0 and not _heart.playing and _heart.stream != null:

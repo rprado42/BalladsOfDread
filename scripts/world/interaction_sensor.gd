@@ -10,6 +10,7 @@ signal focus_changed(target: Node)
 const GROUP := &"interactable"
 
 var target: Node = null
+var forced_target: Node = null  # set while the player is hidden: the exit prompt must stay on the hiding spot
 var _player: Node3D
 var _camera: Camera3D
 var _glow_nodes: Array[MeshInstance3D] = []
@@ -50,7 +51,7 @@ func _physics_process(_delta: float) -> void:
 		_camera = _player.get_node_or_null("Head/Camera3D") as Camera3D
 		if _camera == null:
 			return
-	set_target(_find_target())
+	set_target(forced_target if forced_target != null and is_instance_valid(forced_target) else _find_target())
 
 func _process(delta: float) -> void:
 	_t += delta

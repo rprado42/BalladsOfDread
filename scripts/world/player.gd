@@ -16,7 +16,23 @@ const CROUCH_HEIGHT := 0.9
 const GRAVITY := 9.8
 const KNOCK_DECAY := 18.0  # m/s^2 the hit knockback fades at
 
-var hidden := false  # set by HidingSpot
+var hide_session := HidingSession.new()  # phases + held-breath meter while inside a hiding spot
+var hide_spot: Node3D  # the HidingSpot the player is inside (null when out)
+var hidden := false:  # true while inside a hiding spot (set by begin_hide / end_hide); clearing it from outside aborts the hide
+	set(v):
+		hidden = v
+		if not v and not _hide_internal and hide_session.is_active():
+			_abort_hide()
+var _hide_internal := false
+var _hide_from := Vector3.ZERO
+var _hide_from_yaw := 0.0
+var _hide_center_yaw := 0.0
+var _hide_yaw_off := 0.0
+var _return_pos := Vector3.ZERO
+var _hide_layer := 1
+var _hide_mask := 1
+var _hide_overlay: HideOverlay
+var _hide_t := 0.0
 var sensor: InteractionSensor  # focus target + glow (see InteractionSensor)
 var input_device: StringName = &"keyboard"
 var vitals: Vitals  # shared with ChapterState (health persists across scenes)
@@ -48,6 +64,8 @@ func _ready() -> void:
 	_flicker_t = randf() * 10.0
 
 func _exit_tree() -> void:
+	if hide_session.is_active():
+		AudioManager.set_hide_state(false, false)
 	if vitals != null and vitals.exhausted_started.is_connected(_on_exhausted):
 		vitals.exhausted_started.disconnect(_on_exhausted)
 
@@ -91,6 +109,14 @@ func _unhandled_input(event: InputEvent) -> void:
 		_sprint_latched = not _sprint_latched
 
 func _look(delta: Vector2) -> void:
+	if hide_session.is_active():
+		if hide_session.phase == &"in":  # peeking through the gap: a limited arc around the hatch direction
+			var a := HideRules.clamp_look(_hide_yaw_off + delta.x, _pitch + delta.y)
+			_hide_yaw_off = a.x
+			_pitch = a.y
+			rotation.y = _hide_center_yaw + _hide_yaw_off
+			head.rotation.x = _pitch
+		return
 	rotate_y(delta.x)
 	_pitch = clampf(_pitch + delta.y, -1.5, 1.5)
 	head.rotation.x = _pitch
@@ -103,7 +129,118 @@ func _interact() -> void:
 	if ray.is_colliding():
 		interacted.emit(ray.get_collider())
 
+# ---------------------------------------------------------------- hiding
+
+func can_exit_hide() -> bool:
+	return hide_session.phase == &"in"
+
+## Climb into `spot`: locked inside (no walking, no world collision), camera in the spot with a limited look arc.
+func begin_hide(spot: Node3D) -> void:
+	if hide_session.is_active() or not hide_session.enter():
+		return
+	hide_spot = spot
+	_hide_from = global_position
+	_hide_from_yaw = rotation.y
+	_return_pos = global_position
+	var dir: Vector3 = spot.gap_direction() if spot.has_method("gap_direction") else -global_transform.basis.z
+	_hide_center_yaw = atan2(-dir.x, -dir.z)
+	_hide_yaw_off = 0.0
+	_hide_t = 0.0
+	_hide_layer = collision_layer
+	_hide_mask = collision_mask
+	collision_layer = 0
+	collision_mask = 0
+	velocity = Vector3.ZERO
+	_knock = Vector3.ZERO
+	sprinting = false
+	_set_hidden_flag(true)
+	var body := spot.get_node_or_null("Body")
+	if sensor != null and body != null:
+		sensor.forced_target = body  # the prompt shows "leave hiding place", E / click activates it
+	if _hide_overlay == null:
+		_hide_overlay = HideOverlay.new()
+		add_child(_hide_overlay)
+	_hide_overlay.show_hint(true)
+
+## Start climbing out (only once fully inside). Returns false while still climbing in.
+func end_hide() -> bool:
+	if not hide_session.request_exit():
+		return false
+	_set_hidden_flag(false)  # visible to minions from now on
+	return true
+
+func _set_hidden_flag(v: bool) -> void:
+	_hide_internal = true
+	hidden = v
+	_hide_internal = false
+
+## A minion found the player (or anything else forces them out): same climb out, no choice.
+func force_exit_hiding() -> void:
+	if hide_session.phase == &"entering" or hide_session.phase == &"in":
+		hide_session.force_exit()
+		_set_hidden_flag(false)
+		if hide_spot != null and "occupied" in hide_spot:
+			hide_spot.occupied = false
+
+func _abort_hide() -> void:
+	hide_session.abort()
+	_finish_hide()
+
+func _finish_hide() -> void:
+	collision_layer = _hide_layer
+	collision_mask = _hide_mask
+	if sensor != null:
+		sensor.forced_target = null
+	if hide_spot != null and "occupied" in hide_spot:
+		hide_spot.occupied = false
+	hide_spot = null
+	_pitch = 0.0
+	head.rotation.x = 0.0
+	if _hide_overlay != null:
+		_hide_overlay.set_state(0.0, false, 1.0)
+		_hide_overlay.show_hint(false)
+	AudioManager.set_hide_state(false, false)
+
+func _wants_breath_hold() -> bool:
+	return Input.is_physical_key_pressed(KEY_SPACE) or (InputMap.has_action(&"sprint") and Input.is_action_pressed(&"sprint"))
+
+func _hide_physics(delta: float) -> void:
+	_hide_t += delta
+	var ev := hide_session.tick(delta, _wants_breath_hold())
+	var p := hide_session.progress()
+	var spot_pos: Vector3 = hide_spot.global_position if hide_spot != null else global_position
+	match hide_session.phase:
+		&"entering":
+			var e := p * p * (3.0 - 2.0 * p)
+			global_position = _hide_from.lerp(spot_pos, e)
+			rotation.y = lerp_angle(_hide_from_yaw, _hide_center_yaw, e)
+			_pitch = lerpf(_pitch, 0.0, minf(1.0, 8.0 * delta))
+			head.rotation.x = _pitch
+		&"in":
+			global_position = spot_pos
+		&"exiting":
+			var e2 := p * p * (3.0 - 2.0 * p)
+			global_position = _return_pos.lerp(spot_pos, e2)
+	var eye := lerpf(STAND_HEIGHT, HideRules.EYE_HEIGHT, p)
+	if hide_session.phase == &"in" and not hide_session.breath.holding:
+		eye += sin(_hide_t * 1.7) * 0.006  # shallow breathing
+	head.position.y = lerpf(head.position.y, eye, minf(1.0, 12.0 * delta))
+	velocity = Vector3.ZERO
+	vitals.tick(delta, false)  # stamina recovers while hiding
+	var holding := hide_session.holding_breath()
+	if _hide_overlay != null:
+		_hide_overlay.set_state(p, holding, hide_session.breath.fraction())
+	AudioManager.set_hide_state(hide_session.phase == &"in" or hide_session.phase == &"entering", holding)
+	if ev == &"exited":
+		_finish_hide()
+
 func _physics_process(delta: float) -> void:
+	if hide_session.is_active():
+		var lk := Input.get_vector(&"look_left", &"look_right", &"look_up", &"look_down") if InputMap.has_action(&"look_left") else Vector2.ZERO
+		if lk != Vector2.ZERO:
+			_look(-lk * stick_sensitivity * delta)
+		_hide_physics(delta)
+		return
 	var look := Input.get_vector(&"look_left", &"look_right", &"look_up", &"look_down") if InputMap.has_action(&"look_left") else Vector2.ZERO
 	if look != Vector2.ZERO:
 		_look(-look * stick_sensitivity * delta)

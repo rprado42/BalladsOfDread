@@ -197,3 +197,4 @@ autocraft_title,Prepare the trap,Preparar a armadilha
 autocraft_text,You carry materials you never crafted. Craft %s now?,Você carrega materiais que nunca criou. Criar %s agora?
 autocraft_yes,Craft,Criar
 autocraft_no,Not yet,Ainda não
+hide_hint,"Hold SPACE or SHIFT to hold your breath  -  E: climb out","Segure ESPAÇO ou SHIFT para prender a respiração  -  E: sair"

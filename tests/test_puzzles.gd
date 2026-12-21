@@ -128,6 +128,9 @@ func test_interactions_wire_pickup_hiding_and_levers() -> void:
 	player.interacted.emit(hs.get_node("Body"))
 	assert_true(player.hidden)
 	player.interacted.emit(hs.get_node("Body"))
+	assert_true(player.hidden, "cannot leave while still climbing in")
+	player.hide_session.tick(1.0, false)
+	player.interacted.emit(hs.get_node("Body"))
 	assert_false(player.hidden)
 
 func test_levers_solve_puzzle_and_clue_goes_to_registry() -> void:
