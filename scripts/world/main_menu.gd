@@ -2,6 +2,7 @@ extends Control
 ## Main menu: New Game, Continue (only with a valid save), Options, Quit.
 
 const GAME_SCENE := "res://scenes/game.tscn"
+const INTRO_SCENE := "res://scenes/intro.tscn"
 
 var _title: Label
 var _new: Button
@@ -53,8 +54,8 @@ func _retranslate() -> void:
 
 func _on_new() -> void:
 	ChapterState.reset()
-	ChapterState.pending_intro = true
-	get_tree().change_scene_to_file(GAME_SCENE)
+	ChapterState.pending_intro = true  # Game wakes the player after the intro
+	get_tree().change_scene_to_file(INTRO_SCENE)
 
 func _on_continue() -> void:
 	if ChapterState.load_game():
