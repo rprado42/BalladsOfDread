@@ -9,19 +9,17 @@ import json, os, shutil, sys
 import numpy as np
 from PIL import Image
 
-MODELS = """Wall_Plaster_Straight Wall_Plaster_Door_Round Wall_Plaster_Window_Wide_Round Wall_Plaster_Window_Wide_Flat
-Wall_UnevenBrick_Straight Wall_UnevenBrick_Door_Round Wall_UnevenBrick_Window_Wide_Round Wall_UnevenBrick_Window_Thin_Round
-Wall_Plaster_Door_Flat Wall_UnevenBrick_Door_Flat Wall_Arch Corner_Exterior_Wood Corner_Exterior_Brick
-Door_1_Round Door_1_Flat Window_Wide_Round1 WindowShutters_Wide_Round_Closed
-Roof_RoundTiles_6x6 Roof_RoundTiles_6x10 Roof_RoundTiles_6x8 Roof_RoundTiles_4x6 Roof_RoundTiles_8x8 Roof_RoundTiles_8x14 Roof_RoundTiles_8x10 Roof_Tower_RoundTiles
-Roof_Front_Brick6 Roof_Front_Brick8 Roof_Wooden_2x1 Prop_Chimney
-Floor_UnevenBrick Floor_WoodDark Floor_Brick
-Prop_Crate Prop_Wagon Prop_WoodenFence_Single Prop_WoodenFence_Extension1 Prop_MetalFence_Simple Prop_MetalFence_Ornament
-Prop_Support Prop_Brick1 Prop_Brick2 Prop_Brick3 Prop_Brick4 Stairs_Exterior_Straight Wall_BottomCover Prop_ExteriorBorder_Straight1""".split()
+MODELS = """Corner_Exterior_Wood Door_1_Round Prop_Brick1 Prop_Brick2
+Prop_Brick3 Prop_Brick4 Prop_Chimney Prop_Crate
+Prop_Wagon Prop_WoodenFence_Single Roof_Front_Brick8 Roof_RoundTiles_4x6
+Roof_RoundTiles_6x10 Roof_RoundTiles_8x14 Roof_RoundTiles_8x8 Roof_Tower_RoundTiles
+Roof_Wooden_2x1 Wall_Arch Wall_Plaster_Door_Round Wall_Plaster_Straight
+Wall_Plaster_Window_Wide_Round Wall_UnevenBrick_Door_Round Wall_UnevenBrick_Straight Wall_UnevenBrick_Window_Wide_Round""".split()
 
 TEX_SIZE = 256
 
 def prep_models(src, dst):
+    shutil.rmtree(dst, ignore_errors=True)
     os.makedirs(dst, exist_ok=True)
     used_tex = set()
     for n in MODELS:
